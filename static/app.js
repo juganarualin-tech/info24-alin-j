@@ -6,7 +6,7 @@ let favorites=get('favorites',{}),hidden=get('hidden',[]),current='home',seq=0,s
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3200)}
 function nav(){const n=$('nav');n.replaceChildren();tabs.filter(t=>!hidden.includes(t[0])||t[0]==='home').forEach(t=>{const b=E('button',t[0]===current?'active':'');b.dataset.tab=t[0];b.append(E('span','',t[1]),E('span','',t[2]));if(t[0]===current)b.setAttribute('aria-current','page');n.append(b)})}
 function theme(){document.body.classList.toggle('light',get('light',false));$('theme').textContent=document.body.classList.contains('light')?'☾':'☀'}theme();$('theme').onclick=()=>{put('light',!get('light',false));theme()};
-function clock(){$('clock').textContent=date(Date.now(),{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' · București'}clock();setInterval(clock,30000);
+function clock(){$('clock').textContent=date(Date.now(),{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · București'}clock();setInterval(clock,1000);
 function go(id){if(id===current&&location.hash==='#'+id){render();return}location.hash=id}document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){go(b.dataset.tab);$('sidebar').classList.remove('open');$('mobileMenu').setAttribute('aria-expanded','false')}});$('mobileMenu').onclick=()=>{const open=$('sidebar').classList.toggle('open');$('mobileMenu').setAttribute('aria-expanded',String(open))};
 $('settings').onclick=()=>{const list=$('prefList');list.replaceChildren();tabs.filter(t=>t[0]!=='home').forEach(t=>{const l=E('label'),c=E('input');c.type='checkbox';c.checked=!hidden.includes(t[0]);c.onchange=()=>{hidden=c.checked?hidden.filter(x=>x!==t[0]):[...hidden,t[0]];put('hidden',hidden);nav()};l.append(c,document.createTextNode(t[2]));list.append(l)});$('prefs').showModal()};$('resetPrefs').onclick=()=>{hidden=[];put('hidden',hidden);nav();$('prefList').querySelectorAll('input').forEach(x=>x.checked=true)};
 $('notify').onclick=async()=>{if(!('Notification'in window))return toast('Notificările nu sunt disponibile în acest browser.');try{const p=await Notification.requestPermission();put('notifications',p==='granted');toast(p==='granted'?'Notificări active cât timp portalul este deschis.':'Permisiunea nu a fost acordată.')}catch{toast('Notificările nu pot fi activate.')}};
@@ -15,16 +15,207 @@ function status(res){return res.stale?'Date din cache · '+date(res.updated):'Pr
 function errorBox(msg='Sursa nu răspunde momentan.'){const b=E('div','message',msg+' Nu sunt afișate date inventate.');return b}
 function title(text,note){const b=E('div','subhead');b.append(E('h2','',text));if(note)b.append(E('span','',note));return b}
 function loading(){const b=E('div','cards');for(let i=0;i<6;i++)b.append(E('div','skeleton'));return b}
-function article(a,cat,hero=false){const t=tabs.find(x=>x[0]===cat)||tabs[0],el=E('article','article'+(hero?' hero':''));el.dataset.category=cat;const visual=E('div','artvisual');visual.append(E('span','symbol',t[1]),E('span','visualtag',t[2].toUpperCase()));if(a.image){const img=E('img');img.src=a.image;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();visual.append(img)}el.append(visual);const b=E('div','articlebody'),meta=E('div','meta',a.source||'Flux RSS');if(a.published){const tm=E('time','',date(a.published));tm.dateTime=a.published;meta.append(E('span','','·'),tm)}const h=E('h2');h.append(link(a.url,a.title));const f=E('div','articlefoot'),save=E('button','mini'+(favorites[a.id]?' saved':''),favorites[a.id]?'★':'☆');save.title='Salvează la Favorite';save.setAttribute('aria-label','Salvează la Favorite');save.setAttribute('aria-pressed',String(!!favorites[a.id]));save.onclick=()=>{if(favorites[a.id]){delete favorites[a.id];toast('Articol eliminat din favorite.')}else{favorites[a.id]=a;toast('Articol salvat la Favorite.')}put('favorites',favorites);save.textContent=favorites[a.id]?'★':'☆';save.classList.toggle('saved',!!favorites[a.id]);save.setAttribute('aria-pressed',String(!!favorites[a.id]));if(current==='favorites')render()};const speak=E('button','mini','♫');speak.title='Ascultă titlul';speak.setAttribute('aria-label','Ascultă titlul');speak.onclick=()=>{if(!('speechSynthesis'in window))return toast('Citirea vocală nu este disponibilă.');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(a.title);u.lang='ro-RO';speechSynthesis.speak(u)};f.append(link(a.url,'Citește articolul ↗','read'),speak,save);b.append(meta,h,f);el.append(b);return el}
+// INFO24 Photo: curated open-license contextual photographs, not event photographs.
+const photoCatalog = {
+  "news": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Zeitungen-01.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Zeitungen-01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Zeitungen-01.jpg",
+    "title": "Zeitungen-01.jpg",
+    "author": "Roland Unger",
+    "description": "Ziare",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "romania": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Bucharest_Skyline.jpg/960px-Bucharest_Skyline.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Bucharest_Skyline.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bucharest_Skyline.jpg",
+    "title": "Bucharest Skyline.jpg",
+    "author": "Dan Mihai Pitea",
+    "description": "Panoramă București",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "politics": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Palace_of_the_Parliament.jpg/960px-Palace_of_the_Parliament.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Palace_of_the_Parliament.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Palace_of_the_Parliament.jpg",
+    "title": "Palace of the Parliament.jpg",
+    "author": "Nicolae Sfetcu",
+    "description": "Palatul Parlamentului",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "police": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Romanian_police_car.JPG",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Romanian_police_car.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Romanian_police_car.JPG",
+    "title": "Romanian police car.JPG",
+    "author": "TheFlyingDutchman",
+    "description": "Mașină de poliție, fotografie de arhivă",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "health": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d7/Stethoscope_in_clinic.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d7/Stethoscope_in_clinic.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Stethoscope_in_clinic.jpg",
+    "title": "Stethoscope in clinic.jpg",
+    "author": "Fatimah Bello",
+    "description": "Stetoscop",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "sport": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Football_pitch.jpg/960px-Football_pitch.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d7/Football_pitch.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Football_pitch.jpg",
+    "title": "Football pitch.jpg",
+    "author": "LensEye Media",
+    "description": "Teren de fotbal",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "tech": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Computer_motherboard.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/68/Computer_motherboard.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Computer_motherboard.jpg",
+    "title": "Computer motherboard.jpg",
+    "author": "Kurt Kaiser",
+    "description": "Componente electronice",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "international": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/The_Blue_Marble.jpg/960px-The_Blue_Marble.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/7/78/The_Blue_Marble.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Blue_Marble.jpg",
+    "title": "The Blue Marble.jpg",
+    "author": "NASA / echipajul Apollo 17",
+    "description": "Pământul din spațiu",
+    "license": "Domeniu public (NASA)",
+    "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+  },
+  "entertainment": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/The_interior_of_ARTA_cinema.jpg/960px-The_interior_of_ARTA_cinema.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/64/The_interior_of_ARTA_cinema.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:The_interior_of_ARTA_cinema.jpg",
+    "title": "The interior of ARTA cinema.jpg",
+    "author": "Vmoraru",
+    "description": "Sală de cinema",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "environment": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Landscape_of_a_wild_forest.jpg/960px-Landscape_of_a_wild_forest.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Landscape_of_a_wild_forest.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Landscape_of_a_wild_forest.jpg",
+    "title": "Landscape of a wild forest.jpg",
+    "author": "SpessiG",
+    "description": "Pădure",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "traffic": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Bucuresti_strada_Vasile_Milea_trafic.jpg/500px-Bucuresti_strada_Vasile_Milea_trafic.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Bucuresti_strada_Vasile_Milea_trafic.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bucuresti_strada_Vasile_Milea_trafic.jpg",
+    "title": "Bucuresti strada Vasile Milea trafic.jpg",
+    "author": "Babu",
+    "description": "Trafic, fotografie de arhivă",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "science": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Laboratory_Microscope.jpg/960px-Laboratory_Microscope.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Laboratory_Microscope.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Laboratory_Microscope.jpg",
+    "title": "Laboratory Microscope.jpg",
+    "author": "Asamoah Daniel Kwame Oware",
+    "description": "Laborator de cercetare",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "economy": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Stock-exchange-trading-floor.jpg/960px-Stock-exchange-trading-floor.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/5/56/Stock-exchange-trading-floor.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Stock-exchange-trading-floor.jpg",
+    "title": "Stock-exchange-trading-floor.jpg",
+    "author": "S.aderogba",
+    "description": "Sală de tranzacționare",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
+};
+function photoTopic(title,cat){
+  const s=String(title||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  // Prefer general topic imagery rather than guessing an individual or event location.
+  const rules=[
+    ['health',/\b(spital\w*|sanatat\w*|medic\w*|virus\w*|vaccin\w*|pacient\w*|clinica\w*|boala|cancer\w*|infect\w*)\b/],
+    ['police',/\b(politi\w*|jandarm\w*|anchet\w*|arest\w*|amenint\w*|infracti\w*|bomba|bombe|impusc\w*)\b/],
+    ['traffic',/\b(trafic\w*|metrorex|metrou\w*|stb|autostrad\w*|circulati\w*|transport\w*|accident\w*)\b/],
+    ['sport',/\b(fotbal\w*|fcsb|dinamo|uefa|fifa|liga|goluri|meci\w*|sport\w*)\b/],
+    ['tech',/\b(tehnologi\w*|android|iphone|smartphone\w*|software|laptop\w*|procesor\w*|chatgpt|openai|inteligenta artificiala|gadget\w*)\b/],
+    ['economy',/\b(economi\w*|inflati\w*|bursa|burse|bitcoin|crypto\w*|salari\w*|pensi\w*|bnr|dobanz\w*|preturi|buget\w*)\b/],
+    ['environment',/\b(mediu|clima\w*|poluar\w*|padur\w*|natura|defris\w*|incalzire globala)\b/],
+    ['entertainment',/\b(cinema\w*|film\w*|festival\w*|actor\w*|muzic\w*|vedet\w*)\b/],
+    ['science',/\b(nasa|laborator\w*|stiinta|stiintific\w*|cercetar\w*|astronom\w*|satelit\w*)\b/],
+    ['politics',/\b(parlament\w*|guvern\w*|aleger\w*|politic\w*|premier\w*|ministr\w*)\b/],
+    ['romania',/\b(bucuresti|romania|romaneasc\w*|romanesc\w*)\b/]
+  ];
+  for(const [key,re] of rules)if(re.test(s))return key;
+  if(cat==='markets'||cat==='fx')return 'economy';
+  if(cat==='bucharest')return 'romania';
+  if(cat==='alerts'||cat==='breaking')return 'news';
+  return Object.prototype.hasOwnProperty.call(photoCatalog,cat)?cat:'news';
+}
+function addArticlePhoto(visual,credit,a,cat){
+  const label=visual.querySelector('.illustration-label');
+  const theme=photoCatalog[photoTopic(a.title,cat)];
+  const plans=[];
+  if(typeof a.image==='string'&&a.image.startsWith('https://'))plans.push({url:a.image,publisher:true});
+  plans.push(theme);
+  if(theme.original!==theme.url)plans.push({...theme,url:theme.original});
+  if(theme!==photoCatalog.news)plans.push(photoCatalog.news);
+  let i=0;
+  function next(){
+    if(i>=plans.length)return;
+    const photo=plans[i++],img=E('img');
+    img.alt=photo.publisher?'':`Imagine ilustrativă: ${photo.description}`;
+    img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+    img.onload=()=>{
+      visual.classList.add('has-photo');
+      label.textContent=photo.publisher?'Foto din RSS':'Imagine ilustrativă';
+      credit.hidden=false;
+      if(photo.publisher){credit.replaceChildren(E('span','','Foto RSS · '+(a.source||'Sursa articolului')));}
+      else{credit.replaceChildren(link(photo.page,photo.author+' · Wikimedia Commons','photo-source'),document.createTextNode(' · '),link(photo.licenseUrl,photo.license,'photo-license'),document.createTextNode(' · imagine ilustrativă, afișare decupată'));}
+    };
+    img.onerror=()=>{img.remove();visual.classList.remove('has-photo');credit.hidden=true;next();};
+    visual.append(img);img.src=photo.url;
+  }
+  next();
+}
+function article(a,cat,hero=false){const t=tabs.find(x=>x[0]===cat)||tabs[0],el=E('article','article'+(hero?' hero':''));el.dataset.category=cat;const visual=E('div','artvisual');visual.append(E('span','symbol',t[1]),E('span','visualtag',t[2].toUpperCase()),E('span','illustration-label','Ilustrație INFO24'));el.append(visual);const b=E('div','articlebody'),meta=E('div','meta',a.source||'Flux RSS'),credit=E('div','photo-credit');credit.hidden=true;addArticlePhoto(visual,credit,a,cat);if(a.published){const tm=E('time','',date(a.published));tm.dateTime=a.published;meta.append(E('span','','·'),tm)}const h=E('h2');h.append(link(a.url,a.title));const f=E('div','articlefoot'),save=E('button','mini'+(favorites[a.id]?' saved':''),favorites[a.id]?'★':'☆');save.title='Salvează la Favorite';save.setAttribute('aria-label','Salvează la Favorite');save.setAttribute('aria-pressed',String(!!favorites[a.id]));save.onclick=()=>{if(favorites[a.id]){delete favorites[a.id];toast('Articol eliminat din favorite.')}else{favorites[a.id]=a;toast('Articol salvat la Favorite.')}put('favorites',favorites);save.textContent=favorites[a.id]?'★':'☆';save.classList.toggle('saved',!!favorites[a.id]);save.setAttribute('aria-pressed',String(!!favorites[a.id]));if(current==='favorites')render()};const speak=E('button','mini','♫');speak.title='Ascultă titlul';speak.setAttribute('aria-label','Ascultă titlul');speak.onclick=()=>{if(!('speechSynthesis'in window))return toast('Citirea vocală nu este disponibilă.');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(a.title);u.lang='ro-RO';speechSynthesis.speak(u)};f.append(link(a.url,'Citește articolul ↗','read'),speak,save);b.append(credit,meta,h);if(a.summary)b.append(E('p','article-summary',a.summary));if(cat==='international')f.append(link('https://translate.google.com/?sl=auto&tl=ro&text='+encodeURIComponent(a.title)+'&op=translate','Traducere titlu ↗','read'));b.append(f);el.append(b);return el}
 function articles(items,cat,hero=false){if(!items.length)return E('div','message','Nu există articole pentru această selecție.');const g=E('div','cards');let shown=0;function add(){items.slice(shown,shown+18).forEach((a,i)=>g.append(article(a,cat,hero&&shown===0&&i===0)));shown+=18;more.hidden=shown>=items.length}const outer=E('div'),more=E('button','outline','Încarcă mai multe');more.style.marginTop='16px';more.onclick=add;outer.append(g,more);add();return outer}
-function weatherCode(c){if(c===0)return['☀','Senin'];if(c<=2)return['🌤','Parțial noros'];if(c===3)return['☁','Noros'];if(c<50)return['🌫','Ceață'];if(c<70)return['🌧','Ploaie'];if(c<80)return['❄','Ninsoare'];if(c<85)return['🌧','Averse'];if(c<90)return['❄','Averse de ninsoare'];return['⛈','Furtună']}
-function weatherPanel(res,full=false){const d=res.data,c=d.current,w=weatherCode(c.weather_code),p=E('section','panel weatherpanel');p.append(E('div','eyebrow','BUCUREȘTI · VREMEA'));const big=E('div','weatherbig'),text=E('div');text.append(E('div','temp',fmt(c.temperature_2m,0)+'°C'),E('div','',w[1]));big.append(E('span','weathericon',w[0]),text);p.append(big,E('div','muted',`Resimțită ${fmt(c.apparent_temperature,0)}°C · Umiditate ${fmt(c.relative_humidity_2m,0)}% · Vânt ${fmt(c.wind_speed_10m,0)} km/h`));const f=E('div','forecast');d.daily.time.slice(0,full?7:4).forEach((day,i)=>{const box=E('div','day'),dw=weatherCode(d.daily.weather_code[i]);box.append(E('strong','',new Date(day+'T12:00:00').toLocaleDateString('ro-RO',{weekday:'short'})),E('i','',dw[0]),E('b','',`${fmt(d.daily.temperature_2m_max[i],0)}° / ${fmt(d.daily.temperature_2m_min[i],0)}°`),E('span','',`Ploaie ${fmt(d.daily.precipitation_probability_max[i],0)}%`));f.append(box)});p.append(f,E('p','note',`Open-Meteo · ${status(res)}`));if(!full){const b=E('button','outline','Prognoza completă ↗');b.dataset.tab='weather';p.append(b)}return p}
+function weatherCode(c){if(c==null)return['◌','Stare nespecificată'];if(c===0)return['☀','Senin'];if(c<=2)return['🌤','Parțial noros'];if(c===3)return['☁','Noros'];if(c<50)return['🌫','Ceață'];if(c<70)return['🌧','Ploaie'];if(c<80)return['❄','Ninsoare'];if(c<85)return['🌧','Averse'];if(c<90)return['❄','Averse de ninsoare'];return['⛈','Furtună']}
+function weatherPanel(res,full=false){const d=res.data,c=d.current,w=weatherCode(c.weather_code),p=E('section','panel weatherpanel');p.append(E('div','eyebrow','BUCUREȘTI · VREMEA'));const big=E('div','weatherbig'),text=E('div');text.append(E('div','temp',fmt(c.temperature_2m,0)+'°C'),E('div','',w[1]));big.append(E('span','weathericon',w[0]),text);p.append(big,E('div','muted',`Resimțită ${fmt(c.apparent_temperature,0)}°C · Umiditate ${fmt(c.relative_humidity_2m,0)}% · Vânt ${fmt(c.wind_speed_10m,0)} km/h`));const f=E('div','forecast');d.daily.time.slice(0,full?7:4).forEach((day,i)=>{const box=E('div','day'),dw=weatherCode(d.daily.weather_code[i]);box.append(E('strong','',new Date(day+'T12:00:00').toLocaleDateString('ro-RO',{weekday:'short'})),E('i','',dw[0]),E('b','',`${fmt(d.daily.temperature_2m_max[i],0)}° / ${fmt(d.daily.temperature_2m_min[i],0)}°`),E('span','',`Ploaie ${fmt(d.daily.precipitation_probability_max[i],0)}%`));f.append(box)});p.append(f,E('p','note',`${d.source||'Open-Meteo'} · ${status(res)}`));if(d.note)p.append(E('p','note',d.note));p.append(link(d.source?.startsWith('MET')?'https://www.met.no/en':'https://open-meteo.com/','Sursa datelor meteo ↗','read'));if(!full){const b=E('button','outline','Prognoza completă ↗');b.dataset.tab='weather';p.append(b)}return p}
 function fxPanel(res,full=false){const p=E('section','panel');p.append(E('h2','','Curs BNR · RON'),E('small','',`Data cursului: ${res.data.date} · ${status(res)}`));const rates=full?res.data.rates:res.data.rates.filter(x=>['EUR','USD','GBP','CHF'].includes(x.currency));rates.forEach(x=>{const row=E('div','data-row');row.append(E('span','',`${x.multiplier>1?x.multiplier+' ':''}${x.currency}`),E('strong','',fmt(x.rate,4)+' lei'));p.append(row)});if(!full){const b=E('button','outline','Toate valutele ↗');b.dataset.tab='fx';p.append(b)}else{p.append(link('https://curs.bnr.ro/nbrfxrates.xml','Sursa: BNR ↗','read'))}return p}
 function cryptoPanel(res){const p=E('section','panel');p.append(E('h2','','Cotații crypto'),E('small','',`CoinGecko · ${status(res)}`));Object.entries(res.data).forEach(([name,v])=>{const row=E('div','data-row'),left=E('div'),right=E('div');left.append(E('strong','',name.toUpperCase()),E('div','muted',fmt(v.ron,2)+' RON'));right.append(E('strong','',fmt(v.usd,2)+' USD'),E('div',v.usd_24h_change>=0?'positive':'negative',fmt(v.usd_24h_change,2)+'% / 24h'));row.append(left,right);p.append(row)});p.append(E('p','note','Cotații indicative, nu reprezintă recomandări de investiții.'));return p}
 function quakePanel(res){const p=E('section','panel');p.append(E('h2','','Cutremure în regiune · ultimele 7 zile'),E('small','','USGS · aria României și a țărilor vecine; catalogul poate fi incomplet.'));if(!res.data.length)p.append(E('p','muted','Niciun eveniment în catalog pentru criteriile selectate.'));res.data.forEach(x=>{const r=E('div','data-row'),l=E('div');l.append(link(x.url,x.place||'Localizare necunoscută'),E('div','muted',date(x.time)));r.append(l,E('strong','','M '+fmt(x.mag,1)));p.append(r)});return p}
 function sourceLinks(cat){const urls=cat==='traffic'?[['Info Trafic Poliția Română','https://politiaromana.ro/ro/info-trafic'],['STB','https://www.stb.ro/'],['Metrorex','https://www.metrorex.ro/']]:cat==='alerts'?[['ANM','https://www.meteoromania.ro/'],['DSU','https://www.dsu.mai.gov.ro/'],['INFP','https://www.infp.ro/']]:cat==='markets'?[['Bursa de Valori București','https://www.bvb.ro/'],['CoinGecko','https://www.coingecko.com/']]:[];const r=E('div','source-links');urls.forEach(([n,u])=>r.append(link(u,n+' ↗')));return r}
 async function section(path,fn){try{return fn(await api(path))}catch{return errorBox()}}
-async function render(){const token=++seq,t=tabs.find(x=>x[0]===current)||tabs[0];nav();$('pageTitle').textContent=current==='search'?'Rezultate căutare':t[2];$('pageDesc').textContent=current==='search'?searchTerm:t[3];$('kicker').textContent=current==='home'?'EDIȚIA DE ASTĂZI':'INFO24 / ACTUALITATE';content.replaceChildren(loading());const result=E('div');try{if(current==='home'){const dash=E('div','dash');const [w,f,n]=await Promise.all([section('weather',x=>weatherPanel(x)),section('fx',x=>fxPanel(x)),api('news/home').catch(()=>null)]);dash.append(w,f);result.append(dash,title('Ultimele știri',n?status(n):''),n?articles(n.data,'home',true):errorBox())}else if(current==='weather')result.append(await section('weather',x=>weatherPanel(x,true)));else if(current==='fx')result.append(await section('fx',x=>fxPanel(x,true)));else if(current==='favorites')result.append(articles(Object.values(favorites).reverse(),'favorites'));else if(current==='digest'){const res=await api('digest'),p=E('section','panel digest');p.append(E('h2','','Selecția automată a zilei'),E('p','muted',res.data.method),E('p','note',res.data.note));if(res.data.summary)p.append(E('p','',res.data.summary));const ol=E('ol');res.data.items.forEach(a=>{const li=E('li');li.append(link(a.url,a.title),E('div','muted',a.source+' · '+date(a.published)));ol.append(li)});p.append(ol);result.append(p)}else{const cat=current;const extras=cat==='markets'?section('crypto',cryptoPanel):cat==='alerts'?section('quakes',quakePanel):Promise.resolve(null);const [res,extra]=await Promise.all([api(cat==='search'?'search?q='+encodeURIComponent(searchTerm):'news/'+cat).catch(()=>null),extras]);if(extra)result.append(extra);result.append(sourceLinks(cat));if(res)result.append(title(cat==='search'?'Articole găsite':'Flux de știri',status(res)),articles(res.data,cat));else result.append(errorBox())}if(token===seq){content.replaceChildren(result);$('status').textContent='Verificare '+date(Date.now(),{hour:'2-digit',minute:'2-digit'})}}catch{if(token===seq)content.replaceChildren(errorBox())}}
+
+async function weatherSection(full=false){
+  try{return weatherPanel(await api('weather'),full)}catch{}
+  try{const params=new URLSearchParams({latitude:'44.4268',longitude:'26.1025',current:'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',timezone:'Europe/Bucharest',forecast_days:'7'});const r=await fetch('https://api.open-meteo.com/v1/forecast?'+params,{signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error();const d=await r.json();if(!d.current||!d.daily?.time)throw Error();return weatherPanel({data:{...d,source:'Open-Meteo',note:'Conexiune directă din browser (rezervă).'},updated:new Date().toISOString(),stale:false},full)}catch{const p=E('section','panel');p.append(E('div','eyebrow','BUCUREȘTI · VREMEA'),E('p','muted','Furnizorii meteo nu răspund momentan.'),link('https://www.meteoromania.ro/','Verifică prognoza ANM ↗','read'),...(full?[]:[mapPanel(true)]));return p}
+}
+function mapPanel(compact=false){const p=E('section','panel weather-map');p.append(E('h2','','Hartă meteo · București'));const b=E('button','outline','Deschide harta interactivă Windy');b.onclick=()=>{const f=E('iframe');f.title='Hartă meteo Windy București';f.loading='lazy';f.src='https://embed.windy.com/embed2.html?lat=44.4268&lon=26.1025&zoom=8&level=surface&overlay=wind&menu=&message=true&marker=true&type=map&location=coordinates&detail=true&detailLat=44.4268&detailLon=26.1025&metricWind=km%2Fh&metricTemp=%C2%B0C';b.replaceWith(f)};p.append(E('p','note','Harta folosește un serviciu extern și se încarcă doar la cerere.'),b,link('https://www.windy.com/44.427/26.103','Deschide Windy ↗','read'));return p}
+function radioPanel(){const p=E('section','panel radio-panel'),left=E('div');left.append(E('div','eyebrow','RADIO LIVE'),E('h2','','Radio România Actualități'),E('p','note','Ascultă transmisia oficială, fără redare automată.'));p.append(left,link('https://www.romania-actualitati.ro/live/','▶ Ascultă live ↗','outline'),link('https://api.srr.ro/stream/playlist.htm','Alte posturi SRR ↗','read'));return p}
+function matchesPanel(res){const p=E('section','panel');p.append(E('h2','','Fotbal · meciurile zilei'),E('p','note','football-data.org · acoperire și întârzieri în funcție de abonament. '+status(res)));if(!res.data.configured){p.append(E('p','muted','Scorurile integrate se activează cu FOOTBALL_DATA_TOKEN în Render.'),link('https://www.football-data.org/','Furnizor scoruri ↗','read'));return p}if(!res.data.matches.length)p.append(E('p','muted','Nu sunt meciuri disponibile astăzi în competițiile acoperite.'));const statuses={IN_PLAY:'În joc',PAUSED:'Pauză',FINISHED:'Final',TIMED:'Programat',SCHEDULED:'Programat',POSTPONED:'Amânat',CANCELLED:'Anulat'};res.data.matches.forEach(m=>{const r=E('div','data-row'),l=E('div');l.append(E('strong','',m.home+' – '+m.away),E('div','muted',m.competition+' · '+date(m.time)+' · '+(statuses[m.status]||m.status)));r.append(l,E('strong','',m.score.home==null||m.score.away==null?'—':m.score.home+' : '+m.score.away));p.append(r)});return p}
+function stocksPanel(res){const p=E('section','panel');p.append(E('h2','','Cotații acțiuni'),E('p','note','Twelve Data · actualizare periodică; date posibil întârziate. '+status(res)));if(!res.data.configured){p.append(E('p','muted','Cotațiile integrate necesită TWELVE_DATA_API_KEY și un plan care permite afișarea publică.'),link('https://www.bvb.ro/','Cotații BVB ↗','read'));return p}res.data.quotes.forEach(q=>{const r=E('div','data-row'),l=E('div');l.append(E('strong','',q.symbol+' · '+(q.name||'')),E('div','muted',(q.exchange||'')+' · '+(q.datetime||'')));r.append(l,E('strong','',fmt(Number(q.close),2)+' '+(q.currency||'')));p.append(r)});return p}
+
+async function render(){const token=++seq,t=tabs.find(x=>x[0]===current)||tabs[0];nav();$('pageTitle').textContent=current==='search'?'Rezultate căutare':t[2];$('pageDesc').textContent=current==='search'?searchTerm:t[3];$('kicker').textContent=current==='home'?'EDIȚIA DE ASTĂZI':'INFO24 / ACTUALITATE';content.replaceChildren(loading());const result=E('div');try{if(current==='home'){const dash=E('div','dash'),wSlot=E('div','panel-slot'),fSlot=E('div','panel-slot'),nSlot=E('div');wSlot.append(E('div','panel muted','Se încarcă vremea…'));fSlot.append(E('div','panel muted','Se încarcă BNR…'));nSlot.append(title('Ultimele știri',''),loading());dash.append(wSlot,fSlot);result.append(dash,radioPanel(),nSlot);if(token===seq)content.replaceChildren(result);await Promise.all([weatherSection().then(w=>wSlot.replaceChildren(w)),section('fx',x=>fxPanel(x)).then(f=>fSlot.replaceChildren(f)),api('news/home').then(n=>nSlot.replaceChildren(title('Ultimele știri',status(n)),articles(n.data,'home',true))).catch(()=>nSlot.replaceChildren(title('Ultimele știri',''),errorBox()))])}else if(current==='weather'){result.append(await weatherSection(true),mapPanel())}else if(current==='fx')result.append(await section('fx',x=>fxPanel(x,true)));else if(current==='favorites')result.append(articles(Object.values(favorites).reverse(),'favorites'));else if(current==='digest'){const res=await api('digest'),p=E('section','panel digest');p.append(E('h2','','Selecția automată a zilei'),E('p','muted',res.data.method),E('p','note',res.data.note));if(res.data.summary)p.append(E('p','',res.data.summary));const ol=E('ol');res.data.items.forEach(a=>{const li=E('li');li.append(link(a.url,a.title),E('div','muted',a.source+' · '+date(a.published)));ol.append(li)});p.append(ol);result.append(p)}else{const cat=current;const extras=cat==='markets'?Promise.all([section('crypto',cryptoPanel),section('stocks',stocksPanel)]).then(xs=>{const el=E('div','extras');el.append(...xs);return el}):cat==='sport'?section('matches',matchesPanel):cat==='alerts'?section('quakes',quakePanel):Promise.resolve(null);const [res,extra]=await Promise.all([api(cat==='search'?'search?q='+encodeURIComponent(searchTerm):'news/'+cat).catch(()=>null),extras]);if(extra)result.append(extra);result.append(sourceLinks(cat));if(res)result.append(title(cat==='search'?'Articole găsite':'Flux de știri',status(res)),articles(res.data,cat));else result.append(errorBox())}if(token===seq){content.replaceChildren(result);$('status').textContent='Verificare '+date(Date.now(),{hour:'2-digit',minute:'2-digit'})}}catch{if(token===seq)content.replaceChildren(errorBox())}}
 function route(){const hash=location.hash.slice(1);if(hash.startsWith('search=')){try{searchTerm=decodeURIComponent(hash.slice(7))}catch{searchTerm=''}current='search'}else current=tabs.some(t=>t[0]===hash)?hash:'home';render()}window.addEventListener('hashchange',route);$('searchForm').onsubmit=e=>{e.preventDefault();const q=$('searchInput').value.trim();if(q.length>=2){const h='search='+encodeURIComponent(q);if(location.hash==='#'+h)route();else location.hash=h}};$('refresh').onclick=()=>{render();loadTicker();toast('Se verifică fluxurile; cache-ul protejează sursele.')};
 function showTicker(){const t=$('tickerText');if(!ticker.length){t.textContent='Niciun titlu Breaking disponibil momentan.';return}const a=ticker[tickerIndex%ticker.length];t.replaceChildren(link(a.url,a.title+' · '+a.source))}
 async function loadTicker(){try{const res=await api('news/breaking');const items=res.data;if(!res.stale&&seenBreaking.size&&get('notifications',false)&&'Notification'in window&&Notification.permission==='granted'){const a=items.find(x=>!seenBreaking.has(x.id));if(a){try{new Notification('INFO24 · Titlu recent',{body:a.title})}catch{}}}seenBreaking=new Set(items.map(a=>a.id));ticker=items;tickerIndex=0;showTicker();if(res.stale)$('tickerText').append(document.createTextNode(' · cache'))}catch{if(!ticker.length)$('tickerText').textContent='Fluxul Breaking este temporar indisponibil.'}}
