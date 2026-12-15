@@ -20,7 +20,7 @@ img{max-width:100%;display:block}
 .wrap{max-width:1260px;margin:0 auto;padding-left:20px;padding-right:20px}
 
 /* ---------- Header ---------- */
-.masthead{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);
+.masthead{position:static;background:color-mix(in srgb,var(--bg) 88%,transparent);
   backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:18px;padding-top:12px;padding-bottom:6px}
 .brand{display:flex;align-items:center;gap:9px;font-size:30px;font-weight:900;letter-spacing:.5px;min-height:48px}
