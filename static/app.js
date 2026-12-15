@@ -172,14 +172,27 @@ function photoTopic(title,cat){
   if(cat==='alerts'||cat==='breaking')return 'news';
   return Object.prototype.hasOwnProperty.call(photoCatalog,cat)?cat:'news';
 }
+let photoPools=null;
+const photoPoolsReady=fetch('photos.json').then(r=>r.ok?r.json():null).then(d=>{photoPools=d}).catch(()=>{});
+function pickPhoto(topic,a){
+  const pool=photoPools&&photoPools[topic];
+  if(pool&&pool.length){
+    let h=0;const key=String(a.id||a.title||'');
+    for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
+    return pool[h%pool.length];
+  }
+  return photoCatalog[topic]||photoCatalog.news;
+}
 function addArticlePhoto(visual,credit,a,cat){
   const label=visual.querySelector('.illustration-label');
-  const theme=photoCatalog[photoTopic(a.title,cat)];
+  const topic=photoTopic(a.title,cat);
+  const theme=pickPhoto(topic,a);
   const plans=[];
   if(typeof a.image==='string'&&a.image.startsWith('https://'))plans.push({url:a.image,publisher:true});
   plans.push(theme);
-  if(theme.original!==theme.url)plans.push({...theme,url:theme.original});
-  if(theme!==photoCatalog.news)plans.push(photoCatalog.news);
+  if(theme.original&&theme.original!==theme.url)plans.push({...theme,url:theme.original});
+  const fallback=pickPhoto('news',a);
+  if(fallback!==theme)plans.push(fallback);
   let i=0;
   function next(){
     if(i>=plans.length)return;
@@ -221,4 +234,4 @@ async function render(){const token=++seq,t=tabs.find(x=>x[0]===current)||tabs[0
 function route(){const hash=location.hash.slice(1);if(hash.startsWith('search=')){try{searchTerm=decodeURIComponent(hash.slice(7))}catch{searchTerm=''}current='search'}else current=tabs.some(t=>t[0]===hash)?hash:'home';render()}window.addEventListener('hashchange',route);$('searchForm').onsubmit=e=>{e.preventDefault();const q=$('searchInput').value.trim();if(q.length>=2){const h='search='+encodeURIComponent(q);if(location.hash==='#'+h)route();else location.hash=h}};$('refresh').onclick=()=>{render();loadTicker();toast('Datele se actualizează automat la fiecare 30 de minute.')};
 function showTicker(){const t=$('tickerText');if(!ticker.length){t.textContent='Niciun titlu Breaking disponibil momentan.';return}const a=ticker[tickerIndex%ticker.length];t.replaceChildren(link(a.url,a.title+' · '+a.source))}
 async function loadTicker(){try{const res=await api('news/breaking');const items=res.data;if(!res.stale&&seenBreaking.size&&get('notifications',false)&&'Notification'in window&&Notification.permission==='granted'){const a=items.find(x=>!seenBreaking.has(x.id));if(a){try{new Notification('INFO24 · Titlu recent',{body:a.title})}catch{}}}seenBreaking=new Set(items.map(a=>a.id));ticker=items;tickerIndex=0;showTicker();if(res.stale)$('tickerText').append(document.createTextNode(' · cache'))}catch{if(!ticker.length)$('tickerText').textContent='Fluxul Breaking este temporar indisponibil.'}}
-$('tickerPause').onclick=()=>{paused=!paused;$('tickerPause').textContent=paused?'▶':'Ⅱ';$('tickerPause').setAttribute('aria-label',paused?'Pornește fluxul':'Pauză flux')};setInterval(()=>{if(!paused&&ticker.length){tickerIndex++;showTicker()}},9000);setInterval(()=>{if(!document.hidden){render();loadTicker()}},300000);route();loadTicker();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('tickerPause').onclick=()=>{paused=!paused;$('tickerPause').textContent=paused?'▶':'Ⅱ';$('tickerPause').setAttribute('aria-label',paused?'Pornește fluxul':'Pauză flux')};setInterval(()=>{if(!paused&&ticker.length){tickerIndex++;showTicker()}},9000);setInterval(()=>{if(!document.hidden){render();loadTicker()}},300000);photoPoolsReady.finally(()=>route());loadTicker();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
