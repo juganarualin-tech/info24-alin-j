@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""INFO24 static build: preia știrile și datele publice și le scrie ca JSON
+în static/data/, în același format {data, updated, stale} pe care îl
+aștepta frontend-ul de la vechile endpoint-uri /api/... .
+
+Doar biblioteca standard. Rulat de GitHub Actions la fiecare 30 de minute
+și de Render la build. O sursă picată nu oprește build-ul: fișierul vechi
+rămâne pe loc.
+"""
+import hashlib
+import html
+import json
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / "static" / "data"
+
+FEEDS = {
+    'home': '', 'breaking': '("breaking news" OR "ultima oră" OR "alertă") when:1d',
+    'romania': 'România when:3d', 'international': '(internațional OR Europa OR mondial) when:3d',
+    'sport': '(sport OR fotbal OR tenis OR Formula 1) when:3d', 'politics': '(politică OR guvern OR parlament) România when:3d',
+    'economy': '(economie OR inflație OR salarii OR pensii) România when:3d',
+    'markets': '(bursă OR Bitcoin OR piețe financiare) when:3d', 'traffic': 'București (trafic OR accident OR restricții OR STB OR Metrorex) when:2d',
+    'tech': '(tehnologie OR inteligență artificială OR gadgeturi) when:5d', 'health': '(sănătate OR medicină OR cercetare medicală) when:5d',
+    'entertainment': '(filme OR muzică OR vedete OR cinema) when:5d', 'science': '(știință OR cercetare OR spațiu OR NASA) when:7d',
+    'environment': '(mediu OR climă OR poluare OR natură) when:5d', 'alerts': '(alertă meteo OR cutremur OR RO-ALERT OR ISU) România when:2d',
+    'press': '(site:digi24.ro OR site:hotnews.ro OR site:agerpres.ro OR site:stirileprotv.ro OR site:g4media.ro OR site:mediafax.ro) when:1d',
+    'trending': '', 'bucharest': 'București when:3d',
+}
+DIRECT_FEEDS = {
+    'home': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://rss.hotnews.ro/')],
+    'romania': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://rss.hotnews.ro/')],
+    'press': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://rss.hotnews.ro/')],
+    'politics': [('Digi24', 'https://www.digi24.ro/rss/stiri/actualitate/politica')],
+}
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def safe_url(value):
+    value = (value or '').strip()
+    try:
+        p = urlparse(value)
+        return value if p.scheme in ('https', 'http') and p.netloc and not p.username and not p.password else ''
+    except ValueError:
+        return ''
+
+
+def clean(value):
+    return ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', value or '')).split())
+
+
+def norm(value):
+    return re.sub(r'[^\w]+', ' ', value.lower()).strip()
+
+
+def fetch(url, params=None, headers=None):
+    if params:
+        url += '?' + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={
+        'User-Agent': 'INFO24/3.0 RSS reader', **(headers or {})})
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                data = r.read(5_000_001)
+            break
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503) or attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
+    if len(data) > 5_000_000:
+        raise ValueError('Response too large')
+    return data
+
+
+def parse_feed(xml, default_source=None):
+    root = ET.fromstring(xml)
+    items, seen = [], set()
+    for node in root.findall('.//item'):
+        title = clean(node.findtext('title'))
+        link = safe_url(node.findtext('link'))
+        source = clean(node.findtext('source')) or default_source or 'Flux RSS'
+        if title.endswith(' - ' + source):
+            title = title[:-len(source) - 3]
+        key = norm(title)
+        if not title or not link or key in seen:
+            continue
+        seen.add(key)
+        try:
+            date = parsedate_to_datetime(node.findtext('pubDate') or '')
+            if date.tzinfo is None:
+                date = date.replace(tzinfo=timezone.utc)
+            published = date.astimezone(timezone.utc).isoformat()
+        except (ValueError, TypeError, OverflowError):
+            published = None
+        image = ''
+        for child in node.iter():
+            tag = child.tag.split('}')[-1]
+            if tag in ('thumbnail', 'content', 'enclosure') and (
+                    tag == 'thumbnail' or child.get('medium') == 'image'
+                    or child.get('type', '').startswith('image/')):
+                image = safe_url(child.get('url'))
+                if image:
+                    break
+        description = node.findtext('description') or ''
+        if not image and default_source:
+            m = re.search(r'<img\b[^>]*\bsrc=["\']([^"\']+)', description, re.I)
+            if m:
+                image = safe_url(html.unescape(m.group(1)))
+        summary = clean(description) if default_source else ''
+        if len(summary) > 200:
+            summary = summary[:197].rsplit(' ', 1)[0] + '…'
+        src = node.find('source')
+        items.append({
+            'id': hashlib.sha256(link.encode()).hexdigest()[:20],
+            'title': title, 'url': link, 'source': source,
+            'source_url': safe_url(src.get('url')) if src is not None else '',
+            'published': published, 'image': image, 'summary': summary})
+    if not items:
+        raise ValueError('Empty feed')
+    return items[:70]
+
+
+def load_news(category):
+    q = FEEDS[category]
+    params = {'hl': 'ro', 'gl': 'RO', 'ceid': 'RO:ro'}
+    if q:
+        params['q'] = q
+    jobs = [('google', lambda: parse_feed(fetch(
+        'https://news.google.com/rss' + ('/search' if q else ''), params)))]
+    for name, url in DIRECT_FEEDS.get(category, []):
+        jobs.append((name, (lambda n, u: lambda: parse_feed(fetch(u), n))(name, url)))
+    results = {}
+    with ThreadPoolExecutor(max_workers=3) as ex:
+        futs = {ex.submit(fn): name for name, fn in jobs}
+        for fut, name in futs.items():
+            try:
+                results[name] = fut.result()
+            except Exception as e:
+                print(f'  {category}/{name}: {type(e).__name__}', file=sys.stderr)
+    items, seen = [], set()
+    # Întâi sursele directe (link + foto reale), apoi Google News.
+    for name in [n for n, _ in jobs[1:]] + ['google']:
+        for item in results.get(name, []):
+            key = norm(item['title'])
+            if key not in seen:
+                items.append(item)
+                seen.add(key)
+    if not items:
+        raise ValueError('All news sources unavailable')
+    if category == 'breaking':
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+        items = [x for x in items if x['published'] and x['published'] >= cutoff]
+    if category == 'trending':
+        return items[:24]
+    return sorted(items, key=lambda x: x['published'] or '', reverse=True)[:100]
+
+
+WEATHER_PARAMS = {'latitude': 44.4268, 'longitude': 26.1025,
+                  'current': 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day',
+                  'daily': 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset',
+                  'timezone': 'Europe/Bucharest', 'forecast_days': 7}
+
+
+def met_code(symbol):
+    for key, code in [('thunder', 95), ('snow', 73), ('rain', 63), ('fog', 45),
+                      ('partlycloudy', 2), ('cloudy', 3), ('fair', 1), ('clearsky', 0)]:
+        if key in symbol:
+            return code
+    return None
+
+
+def normalize_met(data):
+    series = data['properties']['timeseries']
+    zone = ZoneInfo('Europe/Bucharest')
+    today = datetime.now(zone).date()
+    days = {}
+    for point in series:
+        dt = datetime.fromisoformat(point['time'].replace('Z', '+00:00')).astimezone(zone)
+        if not today <= dt.date() < today + timedelta(days=7):
+            continue
+        d = point['data']
+        t = d['instant']['details'].get('air_temperature')
+        if t is None:
+            continue
+        symbol = (d.get('next_1_hours') or d.get('next_6_hours') or {}).get('summary', {}).get('symbol_code', '')
+        days.setdefault(dt.date().isoformat(), []).append((dt.hour, t, met_code(symbol)))
+    first = series[0]['data']
+    instant = first['instant']['details']
+    symbol = (first.get('next_1_hours') or first.get('next_6_hours') or {}).get('summary', {}).get('symbol_code', '')
+    daily = {k: [] for k in ['time', 'weather_code', 'temperature_2m_max',
+                             'temperature_2m_min', 'precipitation_probability_max']}
+    for day, samples in sorted(days.items()):
+        daily['time'].append(day)
+        daily['weather_code'].append(min(samples, key=lambda x: abs(x[0] - 12))[2])
+        daily['temperature_2m_max'].append(max(x[1] for x in samples))
+        daily['temperature_2m_min'].append(min(x[1] for x in samples))
+        daily['precipitation_probability_max'].append(None)
+    if not daily['time'] or instant.get('air_temperature') is None:
+        raise ValueError('Missing MET data')
+    wind = instant.get('wind_speed')
+    return {'source': 'MET Norway / Locationforecast',
+            'note': 'Prognoză de rezervă; minimele și maximele sunt calculate din eșantioanele disponibile.',
+            'current': {'temperature_2m': instant['air_temperature'],
+                        'relative_humidity_2m': instant['relative_humidity'],
+                        'apparent_temperature': None,
+                        'weather_code': met_code(symbol),
+                        'wind_speed_10m': wind * 3.6 if wind is not None else None},
+            'daily': daily}
+
+
+def load_weather():
+    try:
+        data = json.loads(fetch('https://api.open-meteo.com/v1/forecast', WEATHER_PARAMS))
+        if not data.get('current') or not data.get('daily', {}).get('time'):
+            raise ValueError('Missing forecast')
+        return {**data, 'source': 'Open-Meteo'}
+    except Exception as e:
+        print(f'  weather/open-meteo: {type(e).__name__}', file=sys.stderr)
+    data = json.loads(fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact',
+                            {'lat': 44.4268, 'lon': 26.1025},
+                            headers={'User-Agent': 'INFO24/3.0 https://info24.onrender.com/'}))
+    return normalize_met(data)
+
+
+def load_fx():
+    root = ET.fromstring(fetch('https://curs.bnr.ro/nbrfxrates.xml'))
+    cube = root.find('.//{*}Cube')
+    if cube is None:
+        raise ValueError('No BNR data')
+    rates = [{'currency': n.get('currency'), 'rate': float(n.text),
+              'multiplier': int(n.get('multiplier', '1'))}
+             for n in cube.findall('{*}Rate')]
+    if not rates:
+        raise ValueError('No rates')
+    return {'date': cube.get('date'), 'rates': rates}
+
+
+def load_crypto():
+    data = json.loads(fetch('https://api.coingecko.com/api/v3/simple/price',
+                            {'ids': 'bitcoin,ethereum,solana,ripple',
+                             'vs_currencies': 'usd,ron',
+                             'include_24hr_change': 'true',
+                             'include_last_updated_at': 'true'}))
+    if not data.get('bitcoin'):
+        raise ValueError('No crypto quotes')
+    return data
+
+
+def load_quakes():
+    data = json.loads(fetch('https://earthquake.usgs.gov/fdsnws/event/1/query',
+                            {'format': 'geojson',
+                             'starttime': (datetime.now(timezone.utc) - timedelta(days=7)).date().isoformat(),
+                             'minlatitude': 43, 'maxlatitude': 49,
+                             'minlongitude': 20, 'maxlongitude': 30,
+                             'orderby': 'time', 'limit': 30, 'minmagnitude': 2}))
+    return [{'place': x['properties'].get('place'), 'mag': x['properties'].get('mag'),
+             'time': x['properties'].get('time'),
+             'url': safe_url(x['properties'].get('url'))}
+            for x in data['features']]
+
+
+def write_json(name, data):
+    path = DATA / name
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps({'data': data, 'updated': now(), 'stale': False},
+                              ensure_ascii=False, separators=(',', ':')),
+                   encoding='utf-8')
+    tmp.replace(path)
+
+
+def build_one(name, loader):
+    try:
+        data = loader()
+        write_json(name, data)
+        count = len(data) if isinstance(data, list) else '-'
+        print(f'{name}: ok ({count})')
+        return data
+    except Exception as e:
+        keep = 'păstrez fișierul vechi' if (DATA / name).exists() else 'fără fișier'
+        print(f'{name}: EȘUAT {type(e).__name__}: {e} ({keep})', file=sys.stderr)
+        return None
+
+
+def main():
+    DATA.mkdir(parents=True, exist_ok=True)
+    tasks = [(f'news-{cat}.json', (lambda c: lambda: load_news(c))(cat))
+             for cat in FEEDS]
+    tasks += [('weather.json', load_weather), ('fx.json', load_fx),
+              ('crypto.json', load_crypto), ('quakes.json', load_quakes),
+              # Meciuri/bursă cereau chei API pe server; static rămân neconfigurate.
+              ('matches.json', lambda: {'configured': False, 'matches': []}),
+              ('stocks.json', lambda: {'configured': False, 'quotes': []})]
+    results = {}
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        futs = {ex.submit(build_one, name, fn): name for name, fn in tasks}
+        for fut, name in futs.items():
+            results[name] = fut.result()
+
+    home = results.get('news-home.json')
+    if home is None and (DATA / 'news-home.json').exists():
+        home = json.loads((DATA / 'news-home.json').read_text(encoding='utf-8'))['data']
+    if home:
+        build_one('digest.json', lambda: {
+            'items': home[:8],
+            'method': 'Selecție automată de titluri (fără AI generativ).',
+            'note': 'Sinteza folosește doar titlurile RSS. Citește articolele originale pentru context.'})
+    print('Build static terminat.')
+
+
+if __name__ == '__main__':
+    main()
