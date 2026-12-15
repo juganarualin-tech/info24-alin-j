@@ -212,3 +212,8 @@ dialog::backdrop{background:rgba(3,7,15,.65);backdrop-filter:blur(4px)}
 @media(prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+.top-list{margin:6px 0 14px;padding-left:22px;display:grid;gap:12px}
+.top-list li::marker{color:var(--accent);font-weight:800}
+.top-list a{color:var(--text);font-weight:650;line-height:1.35}
+.top-list a:hover{color:var(--accent)}
+.top-list .muted{font-size:13px;margin-top:2px}
