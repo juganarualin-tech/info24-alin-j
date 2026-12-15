@@ -220,3 +220,20 @@ dialog::backdrop{background:rgba(3,7,15,.65);backdrop-filter:blur(4px)}
 
 /* Pe mobil banda Breaking nu se mai afiseaza (textul era taiat) */
 @media(max-width:640px){.ticker{display:none}}
+
+/* Incadrare perfecta pe mobil: nimic nu depaseste ecranul, fara
+   deplasare stanga-dreapta */
+html,body{overflow-x:clip;max-width:100%}
+img,video,iframe{max-width:100%}
+.panel,.panel-slot,.article,.dash,.extras{min-width:0}
+@media(max-width:640px){
+  .wrap{width:100%;max-width:100%}
+  .dash,.extras,.cards{grid-template-columns:minmax(0,1fr)}
+  .forecast{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .footer{flex-wrap:wrap}
+  .footer div{min-width:0}
+  .top{flex-wrap:wrap}
+  .sub{flex-wrap:wrap}
+  #searchForm{flex:1 1 100%;min-width:0}
+  h1{overflow-wrap:break-word}
+}
