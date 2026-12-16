@@ -306,3 +306,35 @@ img,video,iframe{max-width:100%}
 .wxscene *,.wxscene *::before{animation:none!important}
 .wx-d0{top:6px}.wx-d1{top:34px}.wx-d2{top:16px}.wx-d3{top:44px}.wx-d4{top:10px}.wx-d5{top:30px}.wx-d6{top:22px}
 .wx-f0{top:8px}.wx-f1{top:40px}.wx-f2{top:18px}.wx-f3{top:52px}.wx-f4{top:12px}.wx-f5{top:34px}
+
+/* Vreme 3D serioasa/profesionala: cer realist, nori cu volum si umbra,
+   paleta sobra, fara aspect de desen animat */
+.wxscene{height:140px;border-radius:14px;
+  background:linear-gradient(180deg,#4a7fb5 0%,#7fa8cc 45%,#c3d6e6 80%,#e3edf5 100%);
+  box-shadow:inset 0 -24px 36px rgba(255,255,255,.35),inset 0 14px 28px rgba(20,50,90,.22)}
+.wxscene.wxk-cloud,.wxscene.wxk-fog{background:linear-gradient(180deg,#6d8499 0%,#93a9bc 50%,#c2d0dc 85%,#dde6ee 100%)}
+.wxscene.wxk-rain,.wxscene.wxk-storm{background:linear-gradient(180deg,#43586c 0%,#63798e 50%,#93a7ba 85%,#bccbd8 100%)}
+.wxscene.wxk-snow{background:linear-gradient(180deg,#7d9cbd 0%,#a9c2da 50%,#d5e4f0 85%,#eef5fa 100%)}
+.wxscene.wx-night{background:linear-gradient(180deg,#0a1830 0%,#16294a 55%,#2a4468 100%)}
+.wx-ground{display:none}
+.wx-cloud{width:150px;height:44px;
+  background:linear-gradient(180deg,#ffffff 0%,#eef3f8 45%,#c9d6e2 82%,#aebfd0 100%);
+  box-shadow:0 14px 24px rgba(30,55,85,.28),inset 0 -10px 16px rgba(120,150,180,.4),inset 0 8px 12px #fff;
+  filter:drop-shadow(0 6px 8px rgba(40,70,105,.25))}
+.wx-cloud::before{width:72px;height:72px;left:20px;top:-38px;
+  background:radial-gradient(circle at 38% 28%,#ffffff,#f0f5f9 55%,#cddae6)}
+.wx-cloud::after{width:52px;height:52px;right:18px;top:-26px;
+  background:radial-gradient(circle at 38% 28%,#ffffff,#e9f0f6 55%,#c2d2e0)}
+.wx-c1{top:64px;left:5%}
+.wx-c2{top:38px;left:40%}
+.wx-c3{top:76px;left:66%}
+.wxk-rain .wx-cloud,.wxk-storm .wx-cloud{
+  background:linear-gradient(180deg,#dfe7ee,#b6c5d3 55%,#8299ad)}
+.wx-sun{width:64px;height:64px;top:18px;right:38px;
+  background:radial-gradient(circle at 40% 38%,#fffbe8,#ffe9a3 45%,#f7c948 78%,#eda921);
+  box-shadow:0 0 36px 14px rgba(247,201,72,.45),0 0 100px 40px rgba(237,169,33,.22)}
+.wx-sun::before{display:none}
+.wx-moon{background:radial-gradient(circle at 38% 38%,#ffffff,#e3ebf5 65%,#aebfd4);
+  box-shadow:0 0 28px 10px rgba(190,212,245,.4)}
+.wx-drop{background:linear-gradient(180deg,transparent,#7fb2dd)}
+.wx-bolt{color:#f7c948}
