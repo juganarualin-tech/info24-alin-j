@@ -237,3 +237,67 @@ img,video,iframe{max-width:100%}
   #searchForm{flex:1 1 100%;min-width:0}
   h1{overflow-wrap:break-word}
 }
+
+/* Vreme 3D animata: cer cu gradient, soare/luna, nori 3D in miscare,
+   ploaie/ninsoare/furtuna/ceata dupa starea reala */
+.wxscene{position:relative;height:150px;border-radius:18px;overflow:hidden;margin:10px 0 14px;
+  background:linear-gradient(180deg,#7ec8f7 0%,#bfe6fb 55%,#e8f7ff 100%);
+  box-shadow:inset 0 -18px 30px rgba(255,255,255,.55),inset 0 10px 24px rgba(30,90,160,.18)}
+.wxscene.wx-night{background:linear-gradient(180deg,#0b1d3a 0%,#1d3a66 60%,#33507e 100%)}
+.wxscene.wx-cloud,.wxscene.wx-fog{background:linear-gradient(180deg,#9db8cc 0%,#c3d5e2 60%,#e6eef4 100%)}
+.wxscene.wx-rain,.wxscene.wx-storm{background:linear-gradient(180deg,#5d7d99 0%,#8fabbf 60%,#c9d8e2 100%)}
+.wxscene.wx-snow{background:linear-gradient(180deg,#a8c8e4 0%,#d7e9f6 60%,#f2f9ff 100%)}
+.wx-ground{position:absolute;left:-10%;right:-10%;bottom:-46px;height:80px;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 0%,#ffffff 0%,#dff2e2 45%,#b9e2c4 100%);
+  box-shadow:0 -6px 18px rgba(255,255,255,.7)}
+.wx-sun{position:absolute;top:16px;right:34px;width:58px;height:58px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff7c4,#ffd93b 55%,#ffb703);
+  box-shadow:0 0 34px 12px rgba(255,205,40,.55),0 0 90px 34px rgba(255,180,0,.28);
+  animation:wxPulse 3.2s ease-in-out infinite}
+.wx-sun::before{content:"";position:absolute;inset:-22px;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,205,40,.5) 0 6deg,transparent 6deg 18deg);
+  -webkit-mask:radial-gradient(circle,transparent 52%,#000 54%,#000 72%,transparent 74%);
+          mask:radial-gradient(circle,transparent 52%,#000 54%,#000 72%,transparent 74%);
+  animation:wxSpin 26s linear infinite}
+.wx-moon{position:absolute;top:18px;right:40px;width:44px;height:44px;border-radius:50%;
+  background:radial-gradient(circle at 38% 38%,#ffffff,#dfe8f5 70%,#b9c9de);
+  box-shadow:0 0 26px 8px rgba(200,220,255,.45)}
+.wx-cloud{position:absolute;width:120px;height:38px;border-radius:999px;
+  background:linear-gradient(180deg,#ffffff 0%,#f2f7fb 55%,#cfdde8 100%);
+  box-shadow:0 12px 20px rgba(40,80,120,.22),inset 0 -8px 12px rgba(140,170,200,.35),inset 0 6px 10px #fff;
+  animation:wxDrift 9s ease-in-out infinite alternate}
+.wx-cloud::before,.wx-cloud::after{content:"";position:absolute;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffffff,#eef5fa 60%,#d3e0ea)}
+.wx-cloud::before{width:58px;height:58px;left:16px;top:-30px}
+.wx-cloud::after{width:42px;height:42px;right:14px;top:-20px}
+.wx-c1{top:52px;left:8%}
+.wx-c2{top:30px;left:42%;transform:scale(.72);opacity:.92;animation-duration:12s;animation-delay:-4s}
+.wx-c3{top:66px;left:64%;transform:scale(.85);animation-duration:10s;animation-delay:-7s}
+.wx-rain .wx-cloud,.wx-storm .wx-cloud{background:linear-gradient(180deg,#e8eef4,#c4d2de 60%,#93a9bc)}
+.wx-rain{position:absolute;inset:64px 0 0}
+.wx-drop{position:absolute;top:0;width:2px;height:16px;border-radius:2px;
+  background:linear-gradient(180deg,transparent,#4a90d9);
+  animation:wxFall .7s linear infinite}
+.wx-d0{left:12%}.wx-d1{left:26%;animation-delay:-.2s}.wx-d2{left:40%;animation-delay:-.45s}
+.wx-d3{left:54%;animation-delay:-.1s}.wx-d4{left:68%;animation-delay:-.55s}
+.wx-d5{left:80%;animation-delay:-.3s}.wx-d6{left:90%;animation-delay:-.62s}
+.wx-snow{position:absolute;inset:40px 0 0}
+.wx-flake{position:absolute;top:0;font-style:normal;color:#fff;font-size:15px;
+  text-shadow:0 1px 4px rgba(90,140,190,.6);animation:wxSnow 3.6s linear infinite}
+.wx-f0{left:10%}.wx-f1{left:28%;animation-delay:-1.2s}.wx-f2{left:46%;animation-delay:-2.4s}
+.wx-f3{left:62%;animation-delay:-.7s}.wx-f4{left:78%;animation-delay:-1.9s}.wx-f5{left:90%;animation-delay:-3s}
+.wx-bolt{position:absolute;top:64px;left:46%;font-size:40px;color:#ffd93b;
+  text-shadow:0 0 18px rgba(255,205,40,.9);animation:wxFlash 2.6s steps(1) infinite}
+.wx-fog{position:absolute;left:-15%;width:130%;height:22px;border-radius:999px;
+  background:rgba(255,255,255,.75);filter:blur(6px);animation:wxDrift 11s ease-in-out infinite alternate}
+.wx-fog1{top:56px}.wx-fog2{top:84px;animation-delay:-5s}.wx-fog3{top:110px;animation-delay:-2s}
+@keyframes wxDrift{from{margin-left:-14px}to{margin-left:22px}}
+@keyframes wxPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes wxSpin{to{transform:rotate(360deg)}}
+@keyframes wxFall{from{transform:translateY(-6px);opacity:0}25%{opacity:1}to{transform:translateY(74px);opacity:0}}
+@keyframes wxSnow{from{transform:translate(0,-8px) rotate(0)}to{transform:translate(-16px,96px) rotate(160deg)}}
+@keyframes wxFlash{0%,86%,100%{opacity:.15}88%,94%{opacity:1}91%{opacity:.3}}
+/* Animatiile vremii ruleaza mereu, inclusiv cu reduced-motion pe telefon */
+@media (prefers-reduced-motion: reduce){
+  .wxscene *,.wxscene *::before{animation-duration:inherit!important;animation-iteration-count:infinite!important}
+}
