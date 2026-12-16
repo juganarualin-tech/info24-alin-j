@@ -301,3 +301,6 @@ img,video,iframe{max-width:100%}
 @media (prefers-reduced-motion: reduce){
   .wxscene *,.wxscene *::before{animation-duration:inherit!important;animation-iteration-count:infinite!important}
 }
+
+/* Vreme 3D statica: norii, soarele, ploaia etc. nu se mai misca */
+.wxscene *,.wxscene *::before{animation:none!important}
