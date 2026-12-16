@@ -304,3 +304,5 @@ img,video,iframe{max-width:100%}
 
 /* Vreme 3D statica: norii, soarele, ploaia etc. nu se mai misca */
 .wxscene *,.wxscene *::before{animation:none!important}
+.wx-d0{top:6px}.wx-d1{top:34px}.wx-d2{top:16px}.wx-d3{top:44px}.wx-d4{top:10px}.wx-d5{top:30px}.wx-d6{top:22px}
+.wx-f0{top:8px}.wx-f1{top:40px}.wx-f2{top:18px}.wx-f3{top:52px}.wx-f4{top:12px}.wx-f5{top:34px}
