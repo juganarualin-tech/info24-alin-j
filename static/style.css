@@ -338,3 +338,5 @@ img,video,iframe{max-width:100%}
   box-shadow:0 0 28px 10px rgba(190,212,245,.4)}
 .wx-drop{background:linear-gradient(180deg,transparent,#7fb2dd)}
 .wx-bolt{color:#f7c948}
+
+.flagro{width:22px;height:15px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
