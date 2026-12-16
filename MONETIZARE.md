@@ -103,3 +103,29 @@ contabil înainte de prima încasare importantă.
   etc.) — distrug încrederea și pot bloca aprobarea AdSense.
 - Nu copia articole întregi de la alte publicații; titluri cu link la sursă
   plus conținut propriu este formula corectă.
+
+## Linkuri sociale „Urmărește Info24” (după ce creezi conturile)
+
+Pe site există deja secțiunea **Urmărește Info24** (homepage) și spațiu în
+subsolul paginilor. Butoanele Facebook / TikTok / Instagram / Canal WhatsApp
+apar **numai după** ce linkurile reale sunt completate — acum sunt goale,
+deci nu se vede niciun buton social și nu trimitem vizitatorii la paginile
+altora cu nume asemănător.
+
+Când ai conturile create, în `static/monetizare.js`, la `SOCIAL_LINKS`,
+se lipește câte un link complet (cu `https://`) pentru fiecare:
+
+```js
+const SOCIAL_LINKS = {
+  facebook: "https://www.facebook.com/ADRESA-PAGINII-TALE",
+  tiktok: "https://www.tiktok.com/@HANDLE-UL-TAU",
+  instagram: "https://www.instagram.com/HANDLE-UL-TAU",
+  whatsapp: "https://whatsapp.com/channel/CODUL-CANALULUI-TAU"
+};
+```
+
+Poți completa doar unele dintre ele; cele rămase goale nu apar. Cere-i lui
+Muse să le pună și să publice — e o modificare de un minut. Până atunci,
+secțiunea arată ce funcționează deja: **notificările Breaking**,
+**adăugarea pe ecranul principal** și **distribuirea** (Facebook, WhatsApp,
+copiere link) pe homepage și pe fiecare ghid.

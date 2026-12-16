@@ -438,3 +438,52 @@ img,video,iframe{max-width:100%}
   #cookieSave{order:3;flex-basis:100%}
   .footer-links{gap:2px 14px}
 }
+
+/* ---------- v3.3: casetă cookies compactă + distribuire + Urmărește Info24 ---------- */
+.cookie-banner{left:auto;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  width:min(540px,calc(100vw - 32px));max-width:540px;margin:0;padding:14px 16px;
+  display:flex;flex-direction:column;gap:10px;align-items:stretch;border-radius:16px}
+.cookie-text{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.cookie-text a{color:var(--accent2);font-weight:700}
+.cookie-linkbtn{padding:2px 0;font-size:13.5px;font-weight:700;color:var(--accent2);text-decoration:underline}
+.cookie-actions{display:flex;gap:8px;margin:0;width:100%}
+.cookie-actions .outline,.cookie-actions .primary{flex:1 1 0;min-height:42px;padding:0 12px;font-size:14.5px}
+.cookie-prefs{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:8px}
+.cookie-prefs[hidden]{display:none}
+.cookie-toggle{min-height:40px;font-size:14.5px}
+.cookie-toggle input{width:20px;height:20px}
+#cookieSave{min-height:42px;margin-top:6px}
+@media(max-width:680px){
+  .cookie-banner{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    width:auto;max-width:none;padding:12px 14px;gap:9px}
+  .cookie-actions button{flex:1 1 0}
+  .cookie-actions .outline,.cookie-actions .primary{min-height:44px}
+}
+/* Butoane de distribuire (ghiduri + homepage) */
+.share-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 4px}
+.share-label{font-weight:800;font-size:14px;color:var(--muted)}
+.share-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;
+  border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--text);
+  font-weight:700;font-size:14px;text-decoration:none;cursor:pointer}
+.share-btn:hover{border-color:var(--accent2);color:var(--accent2)}
+/* Secțiunea Urmărește Info24 (homepage) */
+.follow-home{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:clamp(18px,3vw,28px);text-align:center}
+.follow-home h2{margin:0 0 6px;font-size:clamp(20px,3vw,26px)}
+.follow-home p{margin:0 auto 14px;max-width:640px;color:var(--muted);font-size:15.5px}
+.follow-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.follow-actions .primary,.follow-actions .outline{min-height:46px}
+.follow-actions .share-row{margin:0}
+.follow-hint{margin-top:12px!important;font-size:14px!important}
+.social-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.social-links[hidden]{display:none}
+.social-btn{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;
+  border:1px solid var(--line);background:var(--card2,var(--card));color:var(--text);font-weight:700;font-size:14.5px;text-decoration:none}
+.social-btn:hover{border-color:var(--accent2);color:var(--accent2)}
+.footer-social{justify-content:flex-start;margin:10px 0 0}
+@media(max-width:680px){
+  .follow-actions .primary,.follow-actions .outline{flex:1 1 calc(50% - 5px);padding:0 10px;font-size:14.5px}
+  .follow-actions .share-row{flex-basis:100%;justify-content:center}
+  .share-btn{padding:0 12px}
+}
+.share-btn[hidden]{display:none}

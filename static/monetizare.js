@@ -24,6 +24,13 @@ const ADSENSE_CLIENT_ID = "";
 const GA_MEASUREMENT_ID = "";
 const ADSENSE_SLOTS = { top: "", feed: "", footer: "" };
 
+/* Linkuri sociale „Urmărește Info24” — se completează DOAR cu adresele
+ * reale ale conturilor lui Alin, după ce sunt create (vezi MONETIZARE.md).
+ * Cât timp o valoare e goală, butonul ei NU apare pe site. Nu pune aici
+ * pagini ale altora cu nume asemănător.
+ * Exemplu după creare: facebook: "https://www.facebook.com/info24..." */
+const SOCIAL_LINKS = { facebook: "", tiktok: "", instagram: "", whatsapp: "" };
+
 (function () {
   var KEY = 'info24:consent';
   var MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000; // 12 luni
@@ -91,7 +98,9 @@ const ADSENSE_SLOTS = { top: "", feed: "", footer: "" };
     if (c.ads) startAds();
   }
 
-  function banner() {
+  /* Casetă compactă: primul strat e mic (text scurt + Refuz/Accept egale).
+   * Alegerile separate stau sub „Personalizează” și se deschid doar la cerere. */
+  function banner(expanded) {
     if (document.getElementById('cookieBanner')) return;
     var current = readConsent();
     var box = document.createElement('div');
@@ -101,39 +110,167 @@ const ADSENSE_SLOTS = { top: "", feed: "", footer: "" };
     box.setAttribute('aria-label', 'Consimțământ cookies');
     var base = document.body.getAttribute('data-base') || '';
     box.innerHTML =
-      '<div class="cookie-text"><p>Folosim stocare strict necesară pentru funcționarea site-ului. ' +
-      'Cu acordul tău, folosim și cookies pentru măsurarea traficului (Google Analytics) ' +
-      'și pentru reclame (Google AdSense). Poți accepta sau refuza la fel de ușor. ' +
-      'Detalii în <a href="' + base + 'cookies.html">Politica de cookies</a>.</p>' +
-      '<div class="cookie-toggles">' +
+      '<p class="cookie-text">Cookies necesare + opțional Analytics/AdSense, doar cu acordul tău. ' +
+      '<a href="' + base + 'cookies.html">Detalii</a> · ' +
+      '<button type="button" id="cookiePersonalize" class="cookie-linkbtn" aria-expanded="' +
+      (expanded ? 'true' : 'false') + '" aria-controls="cookiePrefs">Personalizează</button></p>' +
+      '<div class="cookie-actions">' +
+      '<button type="button" id="cookieRefuseAll" class="outline">Refuz toate</button>' +
+      '<button type="button" id="cookieAcceptAll" class="primary">Accept toate</button></div>' +
+      '<div class="cookie-prefs" id="cookiePrefs"' + (expanded ? '' : ' hidden') + '>' +
       '<label class="cookie-toggle"><input type="checkbox" id="consentAnalytics"' +
       (current && current.analytics ? ' checked' : '') +
       '> Măsurare trafic (Analytics)</label>' +
       '<label class="cookie-toggle"><input type="checkbox" id="consentAds"' +
       (current && current.ads ? ' checked' : '') +
       '> Publicitate (AdSense)</label>' +
-      '</div></div>' +
-      '<div class="cookie-actions">' +
-      '<button type="button" id="cookieRefuseAll" class="outline">Refuz toate</button>' +
-      '<button type="button" id="cookieSave" class="outline">Salvează alegerile</button>' +
-      '<button type="button" id="cookieAcceptAll" class="primary">Accept toate</button></div>';
+      '<button type="button" id="cookieSave" class="outline">Salvează alegerile</button></div>';
     document.body.appendChild(box);
+    var prefs = document.getElementById('cookiePrefs');
+    var personalize = document.getElementById('cookiePersonalize');
     function finish(analytics, ads) {
       saveConsent(analytics, ads);
       box.remove();
       applyConsent({ analytics: analytics, ads: ads });
     }
+    personalize.addEventListener('click', function () {
+      var open = prefs.hidden;
+      prefs.hidden = !open;
+      personalize.setAttribute('aria-expanded', String(open));
+      if (open) document.getElementById('consentAnalytics').focus();
+    });
+    box.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      if (!prefs.hidden) { // întâi închidem detaliile
+        prefs.hidden = true;
+        personalize.setAttribute('aria-expanded', 'false');
+        personalize.focus();
+      } else if (current) box.remove(); // redeschis din Setări: se poate închide fără schimbare
+    });
     document.getElementById('cookieAcceptAll').addEventListener('click', function () { finish(true, true); });
     document.getElementById('cookieRefuseAll').addEventListener('click', function () { finish(false, false); });
     document.getElementById('cookieSave').addEventListener('click', function () {
       finish(document.getElementById('consentAnalytics').checked,
              document.getElementById('consentAds').checked);
     });
+    if (expanded) document.getElementById('cookieRefuseAll').focus();
+  }
+
+  /* --- Distribuire: linkuri simple, fără scripturi de urmărire --- */
+  function initShare() {
+    document.querySelectorAll('[data-copy-link]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var url = btn.getAttribute('data-copy-link') || location.href;
+        var done = function () {
+          var old = btn.textContent;
+          btn.textContent = 'Link copiat ✓';
+          setTimeout(function () { btn.textContent = old; }, 2200);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done, function () { fallbackCopy(url); done(); });
+        } else { fallbackCopy(url); done(); }
+      });
+    });
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+    }
+    document.querySelectorAll('[data-native-share]').forEach(function (btn) {
+      if (!navigator.share) return; // rămâne ascuns unde nu e disponibil
+      btn.hidden = false;
+      btn.addEventListener('click', function () {
+        navigator.share({
+          title: btn.getAttribute('data-share-title') || document.title,
+          url: btn.getAttribute('data-native-share') || location.href
+        }).catch(function () {});
+      });
+    });
+  }
+
+  /* --- Urmărește Info24: butoane sociale doar cu linkuri reale completate --- */
+  function initSocial() {
+    var labels = { facebook: 'Facebook', tiktok: 'TikTok', instagram: 'Instagram', whatsapp: 'Canal WhatsApp' };
+    document.querySelectorAll('[data-social-links]').forEach(function (box) {
+      var any = false;
+      Object.keys(labels).forEach(function (key) {
+        var url = (SOCIAL_LINKS[key] || '').trim();
+        if (!/^https:\/\//.test(url)) return;
+        var a = document.createElement('a');
+        a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.className = 'social-btn';
+        a.textContent = labels[key];
+        a.setAttribute('aria-label', 'Info24 pe ' + labels[key]);
+        box.appendChild(a); any = true;
+      });
+      box.hidden = !any;
+    });
+  }
+
+  /* --- Notificări Breaking + adăugare pe ecranul principal (homepage) --- */
+  var installPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (ev) {
+    ev.preventDefault(); installPrompt = ev;
+  });
+  function initFollow() {
+    var notifyBtn = document.getElementById('followNotify');
+    var hint = document.getElementById('followHint');
+    function say(text) { if (hint) { hint.textContent = text; hint.hidden = !text; } }
+    function refreshNotify() {
+      if (!notifyBtn) return;
+      if (!('Notification' in window)) {
+        notifyBtn.textContent = 'Notificări indisponibile în acest browser';
+        notifyBtn.disabled = true;
+      } else if (Notification.permission === 'granted') {
+        notifyBtn.textContent = 'Notificări Breaking active ✓';
+        notifyBtn.disabled = true;
+      } else if (Notification.permission === 'denied') {
+        notifyBtn.textContent = 'Notificări blocate din browser';
+        say('Le poți debloca din setările browserului, la permisiunea „Notificări” pentru acest site.');
+      }
+    }
+    if (notifyBtn) {
+      refreshNotify();
+      notifyBtn.addEventListener('click', function () {
+        if (!('Notification' in window)) return;
+        Notification.requestPermission().then(function (p) {
+          try { localStorage.setItem('info24:notifications', JSON.stringify(p === 'granted')); } catch (e) {}
+          if (p === 'granted' && 'serviceWorker' in navigator) {
+            navigator.serviceWorker.ready.then(function (reg) {
+              if (reg.periodicSync) reg.periodicSync.register('info24-breaking', { minInterval: 30 * 60 * 1000 }).catch(function () {});
+            }).catch(function () {});
+            say('Gata: primești Breaking News silențios, fără sunet. Le oprești oricând din setările browserului.');
+          }
+          refreshNotify();
+        }).catch(function () { say('Notificările nu pot fi activate acum.'); });
+      });
+    }
+    var installBtn = document.getElementById('followInstall');
+    if (installBtn) {
+      var standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+      if (standalone) {
+        installBtn.textContent = 'Info24 e pe ecranul principal ✓';
+        installBtn.disabled = true;
+      }
+      installBtn.addEventListener('click', function () {
+        if (installPrompt) {
+          installPrompt.prompt();
+          installPrompt.userChoice.then(function () { installPrompt = null; }).catch(function () {});
+        } else {
+          say('Pe Android (Chrome): meniul ⋮ din dreapta sus → „Adaugă pe ecranul principal”. ' +
+              'Pe iPhone (Safari): butonul Distribuie → „Adăugați la ecranul principal”.');
+        }
+      });
+    }
   }
 
   function init() {
+    initShare(); initSocial(); initFollow();
     document.querySelectorAll('[data-cookie-settings]').forEach(function (el) {
-      el.addEventListener('click', function (ev) { ev.preventDefault(); banner(); });
+      el.addEventListener('click', function (ev) { ev.preventDefault(); banner(true); });
     });
     var choice = readConsent();
     if (choice && !choice.legacy) applyConsent(choice);
