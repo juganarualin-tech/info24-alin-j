@@ -218,7 +218,7 @@ function weatherCode(c){if(c==null)return['◌','Stare nespecificată'];if(c===0
 
 function weatherScene(code,isDay){
   const kind=code==null?'cloud':code===0?'sun':code<=2?'suncloud':code===3?'cloud':code<50?'fog':code<70?'rain':code<80?'snow':code<85?'rain':code<90?'snow':'storm';
-  const sc=E('div','wxscene wx-'+kind+(isDay===0?' wx-night':''));
+  const sc=E('div','wxscene wxk-'+kind+(isDay===0?' wx-night':''));
   sc.setAttribute('aria-hidden','true');
   if(kind==='sun'||kind==='suncloud')sc.append(E('div','wx-sun'));
   if(isDay===0&&(kind==='sun'||kind==='suncloud'||kind==='cloud'))sc.append(E('div','wx-moon'));
