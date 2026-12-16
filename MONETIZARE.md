@@ -75,11 +75,17 @@ varianta corectă și acceptată oficial.
   verifici proprietatea (prin DNS sau fișier) și trimiți `sitemap.xml`.
   De acolo vezi ce caută lumea și cum apare Info24 în Google.
 
-### 5. Afiliere (după AdSense, tot gratuit)
-Conturi gratuite la **2Performant** și **Profitshare**: primești linkuri de
-afiliere (eMAG, Altex etc.) și comision la vânzare. Pe site se poate adăuga o
-secțiune „Oferte”, cu linkurile marcate ca publicitate/afiliere, conform
-termenilor. Nu pune linkuri de afiliere deghizate în știri.
+### 5. Afiliere Profitshare (pornit 2026-12-16)
+Cont Profitshare activ (login juganaru.alin@gmail.com, parola în Secure Vault).
+Stare programe: **Libris aprobat** — link https://l.profitshare.ro/l/18100101,
+card mic clickabil publicat în secțiunea „Oferte” de pe homepage (v3.6, cu
+eticheta „Publicitate” + disclosure, `rel="sponsored"`). **eMAG și Fashion
+Days: cereri trimise 2026-12-16, în așteptarea aprobării manuale** — cardurile
+lor se adaugă în aceeași secțiune DOAR după aprobare (structură + instrucțiuni
+în comentariul HTML din `static/index.html`). Elefant nu mai e în Profitshare.
+Site-ul Info24 e validat prin meta `profitshareid` în `<head>`; mediul e „în
+curs de aprobare” — după aprobare se pot genera widgeturi cu produse.
+Nu pune linkuri de afiliere deghizate în știri.
 
 ## Cât se poate câștiga, realist
 
