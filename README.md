@@ -1,12 +1,12 @@
-# INFO24 2.0 — Creat de Alin J.
+# INFO24
 
-**PORTALUL TĂU DE INFORMAȚII – Creat de Alin J.**
+**PORTALUL TĂU DE INFORMAȚII**
 
 ## Actualizare serviciu existent (recomandat)
 
 1. Dezarhivează arhiva. Accesează https://github.com/juganarualin-tech/info24-alin-j .
 2. În tabul Code, alege **Add file → Upload files**. Încarcă fișierele și directoarele din arhivă (nu arhiva), păstrând căile. `main.py` trebuie să fie în rădăcină, `static/app.js` în `static/` etc. Poți încărca toate fișierele, inclusiv cele neschimbate; fișierele cu același nume și cale sunt actualizate.
-3. La Commit changes: `INFO24 2.0 - Creat de Alin J.`. Commit în `main`. Nu șterge repository-ul și nu crea alt serviciu Render.
+3. La Commit changes: `INFO24`. Commit în `main`. Nu șterge repository-ul și nu crea alt serviciu Render.
 4. În serviciul Render existent `info24`, urmărește Deploys. Dacă Auto-Deploy este activ, commit-ul poate declanșa publicarea; altfel selectează **Manual Deploy → Deploy latest commit**. Nu schimba comenzile de build/start sau planul.
 5. După Live, accesează https://info24.onrender.com/ și reîncarcă pagina (Ctrl+F5). În antet trebuie să apară 2.0. Endpoint: `/api/health` trebuie să returneze `version: 2.0`.
 

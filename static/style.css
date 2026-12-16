@@ -29,7 +29,6 @@ img{max-width:100%;display:block}
 .version{font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line);
   border-radius:999px;padding:2px 9px;align-self:center}
 .strap{flex:1;color:var(--muted);font-size:13px;letter-spacing:2.2px;font-weight:600}
-.strap .credit{letter-spacing:.4px;font-weight:500}
 .actions{display:flex;gap:8px}
 .actions button{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);
   background:var(--card);font-size:19px;display:grid;place-items:center;transition:.15s}
@@ -487,3 +486,46 @@ img,video,iframe{max-width:100%}
   .share-btn{padding:0 12px}
 }
 .share-btn[hidden]{display:none}
+
+
+/* ---------- v3.4: iconuri categorii colorate + Breaking News roșu pulsant ---------- */
+:root{--breaking:#ff6b81}
+body.light{--breaking:#d90429}
+.catic{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;flex:0 0 auto}
+.catic svg{width:21px;height:21px;display:block}
+#nav button.active .catic{background:#fff;border-radius:999px;box-shadow:0 0 0 2px #fff}
+#nav button .breaking-label{color:var(--breaking);font-weight:800}
+#nav button.active .breaking-label{color:#fff}
+#nav button.active .breaking-dot{background:#fff;animation-name:breakingPulseWhite}
+.breaking-dot{width:10px;height:10px;border-radius:50%;background:#e01e37;flex:0 0 auto;
+  animation:breakingPulse 1.4s ease-in-out infinite}
+.breaking-dot.on-red{background:#fff;animation-name:breakingPulseWhite}
+.live{display:inline-flex;align-items:center;gap:9px}
+@keyframes breakingPulse{
+  0%,100%{transform:scale(1);opacity:1;box-shadow:0 0 0 0 rgba(224,30,55,.45)}
+  50%{transform:scale(1.35);opacity:.85;box-shadow:0 0 0 7px rgba(224,30,55,0)}
+}
+@keyframes breakingPulseWhite{
+  0%,100%{transform:scale(1);opacity:1;box-shadow:0 0 0 0 rgba(255,255,255,.55)}
+  50%{transform:scale(1.35);opacity:.85;box-shadow:0 0 0 7px rgba(255,255,255,0)}
+}
+/* Punctul Breaking pulsează mereu, inclusiv cu reduced-motion pe telefon
+   (cerut explicit de Alin); restul animațiilor rămân oprite de regula globală,
+   iar vremea rămâne statică. */
+@media (prefers-reduced-motion: reduce){
+  .breaking-dot{animation:breakingPulse 1.4s ease-in-out infinite!important}
+  .breaking-dot.on-red,#nav button.active .breaking-dot{animation:breakingPulseWhite 1.4s ease-in-out infinite!important}
+}
+
+/* Butoane card: „Ascultă” cu difuzor colorat + stea Favorite aurie */
+.listen-btn{width:auto;padding:0 14px;display:inline-flex;align-items:center;gap:7px;
+  border-radius:999px;font-weight:700;font-size:14.5px;color:var(--text);white-space:nowrap}
+.listen-btn:hover{border-color:#2f7bff}
+.listen-btn svg{flex:0 0 auto}
+.fav-btn svg{display:block}
+.mini.saved{background:color-mix(in srgb,#ffb400 16%,var(--card2))}
+@media(max-width:640px){
+  .articlefoot{gap:6px}
+  .articlefoot .read{font-size:15px}
+  .listen-btn{padding:0 11px;font-size:14px;gap:6px}
+}
