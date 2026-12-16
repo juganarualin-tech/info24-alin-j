@@ -207,9 +207,9 @@ function addArticlePhoto(visual,credit,a,cat){
     img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
     img.onload=()=>{
       visual.classList.add('has-photo');
-      label.textContent=photo.publisher?'Foto din RSS':'Imagine ilustrativă';
+      label.textContent=photo.publisher?'Foto: '+(a.source||'sursa articolului'):'Imagine ilustrativă';
       credit.hidden=false;
-      if(photo.publisher){credit.replaceChildren(E('span','','Foto RSS · '+(a.source||'Sursa articolului')));}
+      if(photo.publisher){credit.replaceChildren(E('span','','Foto: '+(a.source||'Sursa articolului')));}
       else{credit.replaceChildren(link(photo.page,photo.author+' · Wikimedia Commons','photo-source'),document.createTextNode(' · '),link(photo.licenseUrl,photo.license,'photo-license'),document.createTextNode(' · imagine ilustrativă, afișare decupată'));}
     };
     img.onerror=()=>{img.remove();visual.classList.remove('has-photo');credit.hidden=true;next();};

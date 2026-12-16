@@ -1,0 +1,4 @@
+Contact: mailto:juganaru.alin@gmail.com
+Expires: 2027-12-16T00:00:00Z
+Preferred-Languages: ro, en
+Canonical: https://info24.onrender.com/.well-known/security.txt

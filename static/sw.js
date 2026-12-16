@@ -1,6 +1,7 @@
-const CACHE='info24-shell-v12';
-const ASSETS=['./','index.html','style.css?v=11','app.js?v=11','monetizare.js?v=11','icon.svg','manifest.webmanifest',
+const CACHE='info24-shell-v13';
+const ASSETS=['./','index.html','style.css?v=12','app.js?v=12','monetizare.js?v=12','icon.svg','manifest.webmanifest',
   'despre.html','contact.html','confidentialitate.html','termeni.html','cookies.html','ghiduri.html',
+  'politica-editoriala.html','drepturi-autor.html','publicitate.html','accesibilitate.html',
   'ghid-verificare-stire.html','ghid-prognoza-meteo.html','ghid-curs-bnr.html',
   'ghid-escrocherii-online.html','ghid-cutremur.html','ghid-facturi-iarna.html'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
