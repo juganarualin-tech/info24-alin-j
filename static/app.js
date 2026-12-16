@@ -175,11 +175,16 @@ function photoTopic(title,cat){
 }
 let photoPools=null;
 const photoPoolsReady=fetch('photos.json').then(r=>r.ok?r.json():null).then(d=>{photoPools=d}).catch(()=>{});
+const usedPhotos=new Set();
 function pickPhoto(topic,a){
   const pool=photoPools&&photoPools[topic];
   if(pool&&pool.length){
     let h=0;const key=String(a.id||a.title||'');
     for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
+    for(let k=0;k<pool.length;k++){
+      const ph=pool[(h+k)%pool.length];
+      if(!usedPhotos.has(ph.url)){usedPhotos.add(ph.url);return ph}
+    }
     return pool[h%pool.length];
   }
   return photoCatalog[topic]||photoCatalog.news;
@@ -213,7 +218,7 @@ function addArticlePhoto(visual,credit,a,cat){
   next();
 }
 function article(a,cat,hero=false){const t=tabs.find(x=>x[0]===cat)||tabs[0],el=E('article','article'+(hero?' hero':''));el.dataset.category=cat;const visual=E('div','artvisual');visual.append(E('span','symbol',t[1]),E('span','visualtag',t[2].toUpperCase()),E('span','illustration-label','Ilustrație INFO24'));el.append(visual);const b=E('div','articlebody'),meta=E('div','meta',a.source||'Flux RSS'),credit=E('div','photo-credit');credit.hidden=true;addArticlePhoto(visual,credit,a,cat);if(a.published){const tm=E('time','',date(a.published));tm.dateTime=a.published;meta.append(E('span','','·'),tm)}const h=E('h2');h.append(link(a.url,a.title));const f=E('div','articlefoot'),save=E('button','mini'+(favorites[a.id]?' saved':''),favorites[a.id]?'★':'☆');save.title='Salvează la Favorite';save.setAttribute('aria-label','Salvează la Favorite');save.setAttribute('aria-pressed',String(!!favorites[a.id]));save.onclick=()=>{if(favorites[a.id]){delete favorites[a.id];toast('Articol eliminat din favorite.')}else{favorites[a.id]=a;toast('Articol salvat la Favorite.')}put('favorites',favorites);save.textContent=favorites[a.id]?'★':'☆';save.classList.toggle('saved',!!favorites[a.id]);save.setAttribute('aria-pressed',String(!!favorites[a.id]));if(current==='favorites')render()};const speak=E('button','mini','♫');speak.title='Ascultă titlul';speak.setAttribute('aria-label','Ascultă titlul');speak.onclick=()=>{if(!('speechSynthesis'in window))return toast('Citirea vocală nu este disponibilă.');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(a.title);u.lang='ro-RO';speechSynthesis.speak(u)};f.append(link(a.url,'Citește articolul ↗','read'),speak,save);b.append(credit,meta,h);if(a.summary)b.append(E('p','article-summary',a.summary));if(cat==='international')f.append(link('https://translate.google.com/?sl=auto&tl=ro&text='+encodeURIComponent(a.title)+'&op=translate','Traducere titlu ↗','read'));b.append(f);el.append(b);return el}
-function articles(items,cat,hero=false){if(!items.length)return E('div','message','Nu există articole pentru această selecție.');const g=E('div','cards');let shown=0;function add(){items.slice(shown,shown+18).forEach((a,i)=>g.append(article(a,cat,hero&&shown===0&&i===0)));shown+=18;more.hidden=shown>=items.length}const outer=E('div'),more=E('button','outline','Încarcă mai multe');more.style.marginTop='16px';more.onclick=add;outer.append(g,more);add();return outer}
+function articles(items,cat,hero=false){usedPhotos.clear();if(!items.length)return E('div','message','Nu există articole pentru această selecție.');const g=E('div','cards');let shown=0;function add(){items.slice(shown,shown+18).forEach((a,i)=>g.append(article(a,cat,hero&&shown===0&&i===0)));shown+=18;more.hidden=shown>=items.length}const outer=E('div'),more=E('button','outline','Încarcă mai multe');more.style.marginTop='16px';more.onclick=add;outer.append(g,more);add();return outer}
 function weatherCode(c){if(c==null)return['◌','Stare nespecificată'];if(c===0)return['☀','Senin'];if(c<=2)return['🌤','Parțial noros'];if(c===3)return['☁','Noros'];if(c<50)return['🌫','Ceață'];if(c<70)return['🌧','Ploaie'];if(c<80)return['❄','Ninsoare'];if(c<85)return['🌧','Averse'];if(c<90)return['❄','Averse de ninsoare'];return['⛈','Furtună']}
 
 function weatherScene(code,isDay){
