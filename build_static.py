@@ -242,6 +242,52 @@ def dedupe_photos(items):
     return items
 
 
+def balance_sources(items, window=18, cap=5):
+    """Primele `window` carduri (prima pagină de grilă) echilibrate între
+    surse: nicio sursă peste `cap`, iar Ziare.com și HotNews au cel puțin
+    3 carduri fiecare (Mediafax și Digi24 cel puțin 2), când există în
+    date. Selecția din fereastră se afișează cronologic (cea mai nouă
+    știre rămâne prima/hero), restul rămâne cronologic. Nu se pierde
+    niciun articol; doar ordinea se schimbă."""
+    if len(items) <= 1:
+        return items
+    window = min(window, len(items))
+    minimums = {'Ziare.com': 3, 'HotNews': 3, 'Mediafax': 2, 'Digi24': 2}
+    selected, counts = [], {}
+
+    def take(item):
+        selected.append(item)
+        counts[item['source']] = counts.get(item['source'], 0) + 1
+
+    take(items[0])  # cea mai nouă știre rămâne prima
+    chosen = {id(items[0])}
+    for source, minimum in minimums.items():
+        for item in items:
+            if counts.get(source, 0) >= minimum or len(selected) >= window:
+                break
+            if item['source'] == source and id(item) not in chosen:
+                take(item)
+                chosen.add(id(item))
+    # Umple fereastra cronologic, cu plafon per sursă; relaxează plafonul
+    # doar dacă nu sunt destule surse ca să umple fereastra.
+    limit = cap
+    while len(selected) < window:
+        progressed = False
+        for item in items:
+            if len(selected) >= window:
+                break
+            if id(item) in chosen or counts.get(item['source'], 0) >= limit:
+                continue
+            take(item)
+            chosen.add(id(item))
+            progressed = True
+        if not progressed:
+            limit += 1
+    selected.sort(key=lambda x: x['published'] or '', reverse=True)
+    rest = [x for x in items if id(x) not in chosen]
+    return selected + rest
+
+
 def load_news(category):
     q = FEEDS[category]
     params = {'hl': 'ro', 'gl': 'RO', 'ceid': 'RO:ro'}
@@ -273,7 +319,7 @@ def load_news(category):
         cutoff = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
         items = [x for x in items if x['published'] and x['published'] >= cutoff]
     if category == 'trending':
-        return dedupe_photos(items[:24])
+        return dedupe_photos(balance_sources(items)[:24])
     items = sorted(items, key=lambda x: x['published'] or '', reverse=True)
     # Echilibru între surse: o redacție prolifică nu le îneacă pe celelalte.
     capped, per_source = [], {}
@@ -282,7 +328,7 @@ def load_news(category):
             continue
         per_source[item['source']] = per_source.get(item['source'], 0) + 1
         capped.append(item)
-    return dedupe_photos(capped[:100])
+    return dedupe_photos(balance_sources(capped[:100]))
 
 
 WEATHER_PARAMS = {'latitude': 44.4268, 'longitude': 26.1025,
