@@ -13,6 +13,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -176,6 +177,71 @@ def parse_feed(xml, default_source=None):
     return items[:70]
 
 
+def image_key(url):
+    """Cheie pentru aceeași poză servită la URL-uri ușor diferite:
+    fără query/fragment, fără sufixe de mărime (-800x450, /400/225/,
+    960px-, -scaled etc.)."""
+    try:
+        p = urlparse(url or '')
+    except ValueError:
+        return ''
+    if not p.netloc:
+        return ''
+    path = urllib.parse.unquote(p.path or '').lower()
+    path = re.sub(r'/\d{2,4}x\d{2,4}/', '/', path)
+    path = re.sub(r'/\d{2,4}/\d{2,4}/', '/', path)
+    path = re.sub(r'/\d{2,4}px-', '/', path)
+    path = re.sub(r'[-_]\d{2,4}x\d{2,4}(?=\.[a-z0-9]+$)', '', path)
+    path = re.sub(r'[-_](?:small|medium|large|thumb|thumbnail|scaled|'
+                  r'cropped)(?=\.[a-z0-9]+$)', '', path)
+    return p.netloc.lower() + path
+
+
+_TITLE_STOP = set('a al ale au ca care ce cu de din este fost in la mai nu o '
+                  'pe pentru prin sa se si sunt un unei'.split())
+
+
+def title_tokens(title):
+    t = unicodedata.normalize('NFD', (title or '').lower())
+    t = ''.join(c for c in t if not unicodedata.combining(c))
+    return {w for w in re.findall(r'[a-z0-9]+', t)
+            if (len(w) > 2 or w.isdigit()) and w not in _TITLE_STOP}
+
+
+def same_story(a, b):
+    """Titluri despre același eveniment (ex. Digi24 + Mediafax despre
+    cazul Arad): redacțiile folosesc adesea aceeași poză de agenție,
+    chiar dacă URL-urile diferă complet între gazde."""
+    if not a or not b:
+        return False
+    inter = len(a & b)
+    return inter >= 5 and inter / min(len(a), len(b)) >= 0.5
+
+
+def dedupe_photos(items):
+    """Nicio poză repetată în aceeași categorie/pagină: prima știre își
+    păstrează poza reală; duplicatele (același URL normalizat sau aceeași
+    știre din altă sursă) rămân fără imagine și frontend-ul le dă o poză
+    tematică unică de rezervă."""
+    seen_keys, story_titles = set(), []
+    for item in items:
+        if not item.get('image'):
+            continue
+        key = image_key(item['image'])
+        tokens = title_tokens(item['title'])
+        if (key and key in seen_keys) or \
+                any(same_story(tokens, seen) for seen in story_titles):
+            item['image'] = ''
+            # Lanț de aceeași știre: și titlul fără poză contează la
+            # comparațiile următoare (Digi24≈Ziare.com≈Adevărul).
+            story_titles.append(tokens)
+        else:
+            if key:
+                seen_keys.add(key)
+            story_titles.append(tokens)
+    return items
+
+
 def load_news(category):
     q = FEEDS[category]
     params = {'hl': 'ro', 'gl': 'RO', 'ceid': 'RO:ro'}
@@ -207,7 +273,7 @@ def load_news(category):
         cutoff = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
         items = [x for x in items if x['published'] and x['published'] >= cutoff]
     if category == 'trending':
-        return items[:24]
+        return dedupe_photos(items[:24])
     items = sorted(items, key=lambda x: x['published'] or '', reverse=True)
     # Echilibru între surse: o redacție prolifică nu le îneacă pe celelalte.
     capped, per_source = [], {}
@@ -216,7 +282,7 @@ def load_news(category):
             continue
         per_source[item['source']] = per_source.get(item['source'], 0) + 1
         capped.append(item)
-    return capped[:100]
+    return dedupe_photos(capped[:100])
 
 
 WEATHER_PARAMS = {'latitude': 44.4268, 'longitude': 26.1025,

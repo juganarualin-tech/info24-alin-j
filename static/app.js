@@ -226,6 +226,26 @@ function photoTopic(title,cat){
 let photoPools=null;
 const photoPoolsReady=fetch('photos.json').then(r=>r.ok?r.json():null).then(d=>{photoPools=d}).catch(()=>{});
 const usedPhotos=new Set();
+const usedStoryTitles=[];
+// Aceeași poză la URL-uri ușor diferite (query, mărime) = aceeași cheie.
+function photoKey(url){
+  try{const u=new URL(url);let path=decodeURIComponent(u.pathname).toLowerCase();
+    path=path.replace(/\/\d{2,4}x\d{2,4}\//g,'/').replace(/\/\d{2,4}\/\d{2,4}\//g,'/')
+      .replace(/\/\d{2,4}px-/g,'/').replace(/[-_]\d{2,4}x\d{2,4}(?=\.[a-z0-9]+$)/,'')
+      .replace(/[-_](?:small|medium|large|thumb|thumbnail|scaled|cropped)(?=\.[a-z0-9]+$)/,'');
+    return u.hostname.toLowerCase()+path;
+  }catch{return String(url||'')}
+}
+const TITLE_STOP=new Set('a al ale au ca care ce cu de din este fost in la mai nu o pe pentru prin sa se si sunt un unei'.split(' '));
+function titleTokens(title){
+  const t=String(title||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  return new Set((t.match(/[a-z0-9]+/g)||[]).filter(w=>(w.length>2||/^\d+$/.test(w))&&!TITLE_STOP.has(w)));
+}
+function sameStory(a,b){
+  if(!a.size||!b.size)return false;
+  let inter=0;for(const w of a)if(b.has(w))inter++;
+  return inter>=5&&inter/Math.min(a.size,b.size)>=0.5;
+}
 function pickPhoto(topic,a){
   const pool=photoPools&&photoPools[topic];
   if(pool&&pool.length){
@@ -233,8 +253,10 @@ function pickPhoto(topic,a){
     for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
     for(let k=0;k<pool.length;k++){
       const ph=pool[(h+k)%pool.length];
-      if(!usedPhotos.has(ph.url)){usedPhotos.add(ph.url);return ph}
+      if(!usedPhotos.has(photoKey(ph.url))){usedPhotos.add(photoKey(ph.url));return ph}
     }
+    // Pool epuizat: încearcă alt subiect înainte să repeți o poză.
+    if(topic!=='news')return pickPhoto('news',a);
     return pool[h%pool.length];
   }
   return photoCatalog[topic]||photoCatalog.news;
@@ -244,7 +266,17 @@ function addArticlePhoto(visual,credit,a,cat){
   const topic=photoTopic(a.title,cat);
   const theme=pickPhoto(topic,a);
   const plans=[];
-  if(typeof a.image==='string'&&a.image.startsWith('https://'))plans.push({url:a.image,publisher:true});
+  // Nicio poză repetată pe pagină: nici același URL (normalizat), nici
+  // aceeași știre din altă sursă (adesea aceeași poză de agenție, URL
+  // complet diferit). Duplicatele primesc poza tematică unică de mai jos.
+  const tokens=titleTokens(a.title);
+  if(typeof a.image==='string'&&a.image.startsWith('https://')){
+    const key=photoKey(a.image);
+    if(!usedPhotos.has(key)&&!usedStoryTitles.some(t=>sameStory(tokens,t))){
+      usedPhotos.add(key);plans.push({url:a.image,publisher:true});
+    }
+    usedStoryTitles.push(tokens);
+  }
   plans.push(theme);
   if(theme.original&&theme.original!==theme.url)plans.push({...theme,url:theme.original});
   const fallback=pickPhoto('news',a);
@@ -268,7 +300,7 @@ function addArticlePhoto(visual,credit,a,cat){
   next();
 }
 function article(a,cat,hero=false){const t=tabs.find(x=>x[0]===cat)||tabs[0],el=E('article','article'+(hero?' hero':''));el.dataset.category=cat;const visual=E('div','artvisual');visual.append(E('span','symbol',t[1]),E('span','visualtag',t[2].toUpperCase()),E('span','illustration-label','Ilustrație INFO24'));el.append(visual);const b=E('div','articlebody'),meta=E('div','meta',a.source||'Flux RSS'),credit=E('div','photo-credit');credit.hidden=true;addArticlePhoto(visual,credit,a,cat);if(a.published){const tm=E('time','',date(a.published));tm.dateTime=a.published;meta.append(E('span','','·'),tm)}const h=E('h2');h.append(link(a.url,a.title));const f=E('div','articlefoot'),save=E('button','mini fav-btn'+(favorites[a.id]?' saved':''));save.innerHTML=starSvg(!!favorites[a.id]);save.title='Salvează la Favorite';save.setAttribute('aria-label','Salvează la Favorite');save.setAttribute('aria-pressed',String(!!favorites[a.id]));save.onclick=()=>{if(favorites[a.id]){delete favorites[a.id];toast('Articol eliminat din favorite.')}else{favorites[a.id]=a;toast('Articol salvat la Favorite.')}put('favorites',favorites);save.innerHTML=starSvg(!!favorites[a.id]);save.classList.toggle('saved',!!favorites[a.id]);save.setAttribute('aria-pressed',String(!!favorites[a.id]));if(current==='favorites')render()};const speak=E('button','mini listen-btn');speak.innerHTML=SPEAKER_SVG+'<span>Ascultă</span>';speak.title='Ascultă titlul';speak.setAttribute('aria-label','Ascultă titlul');speak.onclick=()=>speakTitle(a.title);f.append(link(a.url,'Citește articolul ↗','read'),speak,save);b.append(credit,meta,h);if(a.summary)b.append(E('p','article-summary',a.summary));if(cat==='international')f.append(link('https://translate.google.com/?sl=auto&tl=ro&text='+encodeURIComponent(a.title)+'&op=translate','Traducere titlu ↗','read'));b.append(f);el.append(b);return el}
-function articles(items,cat,hero=false){usedPhotos.clear();if(!items.length)return E('div','message','Nu există articole pentru această selecție.');const g=E('div','cards');let shown=0;function add(){items.slice(shown,shown+18).forEach((a,i)=>g.append(article(a,cat,hero&&shown===0&&i===0)));shown+=18;more.hidden=shown>=items.length}const outer=E('div'),more=E('button','outline','Încarcă mai multe');more.style.marginTop='16px';more.onclick=add;outer.append(g,more);add();return outer}
+function articles(items,cat,hero=false){usedPhotos.clear();usedStoryTitles.length=0;if(!items.length)return E('div','message','Nu există articole pentru această selecție.');const g=E('div','cards');let shown=0;function add(){items.slice(shown,shown+18).forEach((a,i)=>g.append(article(a,cat,hero&&shown===0&&i===0)));shown+=18;more.hidden=shown>=items.length}const outer=E('div'),more=E('button','outline','Încarcă mai multe');more.style.marginTop='16px';more.onclick=add;outer.append(g,more);add();return outer}
 function weatherCode(c){if(c==null)return['◌','Stare nespecificată'];if(c===0)return['☀','Senin'];if(c<=2)return['🌤','Parțial noros'];if(c===3)return['☁','Noros'];if(c<50)return['🌫','Ceață'];if(c<70)return['🌧','Ploaie'];if(c<80)return['❄','Ninsoare'];if(c<85)return['🌧','Averse'];if(c<90)return['❄','Averse de ninsoare'];return['⛈','Furtună']}
 
 function weatherScene(code,isDay){
