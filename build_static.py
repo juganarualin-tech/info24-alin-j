@@ -36,35 +36,43 @@ FEEDS = {
     'tech': '(tehnologie OR inteligență artificială OR gadgeturi) when:5d', 'health': '(sănătate OR medicină OR cercetare medicală) when:5d',
     'entertainment': '(filme OR muzică OR vedete OR cinema) when:5d', 'science': '(știință OR cercetare OR spațiu OR NASA) when:7d',
     'environment': '(mediu OR climă OR poluare OR natură) when:5d', 'alerts': '(alertă meteo OR cutremur OR RO-ALERT OR ISU) România when:2d',
-    'press': '(site:digi24.ro OR site:hotnews.ro OR site:agerpres.ro OR site:stirileprotv.ro OR site:g4media.ro OR site:mediafax.ro) when:1d',
+    'press': '(site:digi24.ro OR site:hotnews.ro OR site:agerpres.ro OR site:stirileprotv.ro OR site:g4media.ro OR site:mediafax.ro OR site:ziare.com) when:1d',
     'trending': '', 'bucharest': 'București when:3d',
 }
 DIRECT_FEEDS = {
-    'home': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://rss.hotnews.ro/'),
+    'home': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://hotnews.ro/feed'),
+             ('Ziare.com', 'https://ziare.com/rss/actualitate.xml'),
+             ('Mediafax', 'https://www.mediafax.ro/feed'),
              ('Libertatea', 'https://www.libertatea.ro/feed'), ('Adevărul', 'https://adevarul.ro/rss')],
-    'breaking': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://rss.hotnews.ro/')],
-    'romania': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://rss.hotnews.ro/'),
+    'breaking': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://hotnews.ro/feed'),
+                 ('Ziare.com', 'https://ziare.com/rss/breaking_news.xml'),
+                 ('Mediafax', 'https://www.mediafax.ro/feed')],
+    'romania': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://hotnews.ro/feed'),
+                ('Ziare.com', 'https://ziare.com/rss/actualitate.xml'),
+                ('Mediafax', 'https://www.mediafax.ro/feed'),
                 ('Libertatea', 'https://www.libertatea.ro/feed')],
     'international': [('Digi24', 'https://www.digi24.ro/rss/stiri/externe'),
-                      ('HotNews', 'https://rss.hotnews.ro/')],
+                      ('HotNews', 'https://hotnews.ro/feed')],
     'sport': [('Digi Sport', 'https://www.digisport.ro/rss'), ('Sport.ro', 'https://www.sport.ro/rss'),
               ('GSP', 'https://www.gsp.ro/rss'), ('ProSport', 'https://www.prosport.ro/rss')],
     'politics': [('Digi24', 'https://www.digi24.ro/rss/stiri/actualitate/politica'),
-                 ('HotNews', 'https://rss.hotnews.ro/')],
-    'economy': [('HotNews', 'https://rss.hotnews.ro/'), ('Digi24', 'https://www.digi24.ro/rss/stiri/economie')],
-    'markets': [('HotNews', 'https://rss.hotnews.ro/')],
-    'traffic': [('HotNews', 'https://rss.hotnews.ro/'), ('Libertatea', 'https://www.libertatea.ro/feed')],
-    'tech': [('HotNews', 'https://rss.hotnews.ro/'), ('Digi24', 'https://www.digi24.ro/rss/stiri/sci-tech')],
+                 ('HotNews', 'https://hotnews.ro/feed')],
+    'economy': [('HotNews', 'https://hotnews.ro/c/economie/feed'), ('Ziare.com', 'https://ziare.com/rss/business.xml'), ('Digi24', 'https://www.digi24.ro/rss/stiri/economie')],
+    'markets': [('HotNews', 'https://hotnews.ro/c/economie/feed'), ('Ziare.com', 'https://ziare.com/rss/business.xml')],
+    'traffic': [('HotNews', 'https://hotnews.ro/feed'), ('Libertatea', 'https://www.libertatea.ro/feed')],
+    'tech': [('HotNews', 'https://hotnews.ro/feed'), ('Digi24', 'https://www.digi24.ro/rss/stiri/sci-tech')],
     'health': [('Digi24', 'https://www.digi24.ro/rss/stiri/actualitate/sanatate'),
-               ('HotNews', 'https://rss.hotnews.ro/')],
+               ('HotNews', 'https://hotnews.ro/feed')],
     'entertainment': [('Libertatea', 'https://www.libertatea.ro/feed'),
                       ('Digi24', 'https://www.digi24.ro/rss/stiri/actualitate/magazin')],
-    'science': [('Digi24', 'https://www.digi24.ro/rss/stiri/sci-tech'), ('HotNews', 'https://rss.hotnews.ro/')],
-    'environment': [('HotNews', 'https://rss.hotnews.ro/'), ('Digi24', 'https://www.digi24.ro/rss')],
-    'alerts': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://rss.hotnews.ro/')],
-    'press': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://rss.hotnews.ro/')],
+    'science': [('Digi24', 'https://www.digi24.ro/rss/stiri/sci-tech'), ('HotNews', 'https://hotnews.ro/feed')],
+    'environment': [('HotNews', 'https://hotnews.ro/feed'), ('Digi24', 'https://www.digi24.ro/rss')],
+    'alerts': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://hotnews.ro/feed')],
+    'press': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://hotnews.ro/feed'),
+              ('Ziare.com', 'https://ziare.com/rss/actualitate.xml'),
+              ('Mediafax', 'https://www.mediafax.ro/feed')],
     'trending': [('Libertatea', 'https://www.libertatea.ro/feed'), ('Digi24', 'https://www.digi24.ro/rss')],
-    'bucharest': [('HotNews', 'https://rss.hotnews.ro/'), ('Libertatea', 'https://www.libertatea.ro/feed')],
+    'bucharest': [('HotNews', 'https://hotnews.ro/feed'), ('Libertatea', 'https://www.libertatea.ro/feed')],
 }
 
 
@@ -115,6 +123,8 @@ def parse_feed(xml, default_source=None):
         title = clean(node.findtext('title'))
         link = safe_url(node.findtext('link'))
         source = clean(node.findtext('source')) or default_source or 'Flux RSS'
+        source = {'HotNews.ro': 'HotNews', 'www.mediafax.ro': 'Mediafax',
+                  'ziare.com': 'Ziare.com'}.get(source, source)
         if title.endswith(' - ' + source):
             title = title[:-len(source) - 3]
         key = norm(title)
@@ -139,9 +149,19 @@ def parse_feed(xml, default_source=None):
                     break
         description = node.findtext('description') or ''
         if not image and default_source:
-            m = re.search(r'<img\b[^>]*\bsrc=["\']([^"\']+)', description, re.I)
+            for child in node.iter():
+                if child.tag.split('}')[-1] == 'image':
+                    image = safe_url(child.get('url') or child.text)
+                    if image:
+                        break
+        if not image and default_source:
+            blob = description + ' ' + ' '.join(c.text or '' for c in node.iter()
+                                                if c.tag.split('}')[-1] == 'encoded')
+            m = re.search(r'<img\b[^>]*\bsrc=["\']([^"\']+)', blob, re.I)
             if m:
                 image = safe_url(html.unescape(m.group(1)))
+        # Doar titlu + fragment scurt (max ~200 caractere, limita Mediafax),
+        # cu sursa și link la original; niciodată textul integral.
         summary = clean(description) if default_source else ''
         if len(summary) > 200:
             summary = summary[:197].rsplit(' ', 1)[0] + '…'
@@ -188,7 +208,15 @@ def load_news(category):
         items = [x for x in items if x['published'] and x['published'] >= cutoff]
     if category == 'trending':
         return items[:24]
-    return sorted(items, key=lambda x: x['published'] or '', reverse=True)[:100]
+    items = sorted(items, key=lambda x: x['published'] or '', reverse=True)
+    # Echilibru între surse: o redacție prolifică nu le îneacă pe celelalte.
+    capped, per_source = [], {}
+    for item in items:
+        if per_source.get(item['source'], 0) >= 30:
+            continue
+        per_source[item['source']] = per_source.get(item['source'], 0) + 1
+        capped.append(item)
+    return capped[:100]
 
 
 WEATHER_PARAMS = {'latitude': 44.4268, 'longitude': 26.1025,
