@@ -141,22 +141,6 @@
  ],
  "international": [
   {
-   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/A_view_of_Rotterdam%2C_taken_from_the_roof_of_the_Maassilo%2C_Rotterdam%2C_The_Netherlands.jpg/960px-A_view_of_Rotterdam%2C_taken_from_the_roof_of_the_Maassilo%2C_Rotterdam%2C_The_Netherlands.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "page": "https://commons.wikimedia.org/wiki/File:A_view_of_Rotterdam,_taken_from_the_roof_of_the_Maassilo,_Rotterdam,_The_Netherlands.jpg",
-   "author": "Rob Oo",
-   "license": "CC BY 2.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-   "description": "A view of Rotterdam, taken from the roof of the Maassilo, Rotterdam, The Netherlands.jpg"
-  },
-  {
-   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Erasmusbrug_seen_from_Euromast.jpg/960px-Erasmusbrug_seen_from_Euromast.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "page": "https://commons.wikimedia.org/wiki/File:Erasmusbrug_seen_from_Euromast.jpg",
-   "author": "Mlefter",
-   "license": "CC BY-SA 3.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "description": "Erasmusbrug seen from Euromast.jpg"
-  },
-  {
    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/The_Blue_Marble.jpg/960px-The_Blue_Marble.jpg",
    "page": "https://commons.wikimedia.org/wiki/File:The_Blue_Marble.jpg",
    "author": "NASA / echipajul Apollo 17",
@@ -165,44 +149,52 @@
    "description": "Pământul din spațiu"
   },
   {
-   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Thames_Panorama%2C_London_-_June_2009.jpg/960px-Thames_Panorama%2C_London_-_June_2009.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "page": "https://commons.wikimedia.org/wiki/File:Thames_Panorama,_London_-_June_2009.jpg",
-   "author": "Diliff",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Flags_at_the_United_Nations_headquarters_1.jpg/960px-Flags_at_the_United_Nations_headquarters_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Flags_at_the_United_Nations_headquarters_1.jpg",
+   "author": "Damzow",
    "license": "CC BY-SA 3.0",
    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "description": "Londra, Tamisa"
+   "description": "Steaguri la sediul ONU"
   },
   {
-   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Big_Ben_Westminster_Pier_Victoria_Embankment_River_Thames_City_of_Westminster_London_01.jpg/960px-Big_Ben_Westminster_Pier_Victoria_Embankment_River_Thames_City_of_Westminster_London_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "page": "https://commons.wikimedia.org/wiki/File:Big_Ben_Westminster_Pier_Victoria_Embankment_River_Thames_City_of_Westminster_London_01.jpg",
-   "author": "Acabashi",
-   "license": "CC BY-SA 4.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "description": "Londra, Big Ben"
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Flags_at_the_United_Nations_headquarters_2.jpg/960px-Flags_at_the_United_Nations_headquarters_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Flags_at_the_United_Nations_headquarters_2.jpg",
+   "author": "Damzow",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "description": "Steaguri ale statelor la ONU"
   },
   {
-   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Statue_of_Liberty%2C_NY.jpg/960px-Statue_of_Liberty%2C_NY.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Liberty,_NY.jpg",
-   "author": "William Warby",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/The_United_Nations_Secretariat_Building.jpg/960px-The_United_Nations_Secretariat_Building.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:The_United_Nations_Secretariat_Building.jpg",
+   "author": "Steve Cadman",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "description": "Sediul ONU"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/United_Nations_Flags_-_cropped.jpg/960px-United_Nations_Flags_-_cropped.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:United_Nations_Flags_-_cropped.jpg",
+   "author": "Tom Page",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "description": "Steaguri la ONU"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/14_EU_Member_Flags_in_front_of_European_Parliament_in_Brussels.jpg/960px-14_EU_Member_Flags_in_front_of_European_Parliament_in_Brussels.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:14_EU_Member_Flags_in_front_of_European_Parliament_in_Brussels.jpg",
+   "author": "Marek Ślusarczyk (Tupungato) Photo portfolio",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+   "description": "Steaguri ale statelor UE la Bruxelles"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Raising_ceremony_of_the_European_flag_for_the_beginning_of_the_10th_legislative_term_in_front_of_the_European_Parliament_in_Strasbourg_-_53866508976.jpg/960px-Raising_ceremony_of_the_European_flag_for_the_beginning_of_the_10th_legislative_term_in_front_of_the_European_Parliament_in_Strasbourg_-_53866508976.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Raising_ceremony_of_the_European_flag_for_the_beginning_of_the_10th_legislative_term_in_front_of_the_European_Parliament_in_Strasbourg_-_53866508976.jpg",
+   "author": "European Parliament",
    "license": "CC BY 2.0",
    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-   "description": "Statuia Libertății"
-  },
-  {
-   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Brandenburger_Tor_morgens.jpg/960px-Brandenburger_Tor_morgens.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "page": "https://commons.wikimedia.org/wiki/File:Brandenburger_Tor_morgens.jpg",
-   "author": "Thomas Wolf, www.foto-tw.de",
-   "license": "CC BY-SA 3.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "description": "Berlin, Poarta Brandenburg"
-  },
-  {
-   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Colosseum_in_Rome-April_2007-1-_copie_2B.jpg/960px-Colosseum_in_Rome-April_2007-1-_copie_2B.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "page": "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome-April_2007-1-_copie_2B.jpg",
-   "author": "Diliff",
-   "license": "CC BY-SA 2.5",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
-   "description": "Roma, Colosseum"
+   "description": "Steagul Uniunii Europene"
   }
  ],
  "sport": [
@@ -289,22 +281,6 @@
  ],
  "politics": [
   {
-   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Australian_House_of_Representatives_-_Parliament_of_Australia.jpg/960px-Australian_House_of_Representatives_-_Parliament_of_Australia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "page": "https://commons.wikimedia.org/wiki/File:Australian_House_of_Representatives_-_Parliament_of_Australia.jpg",
-   "author": "JJ Harrison ( https://www.jjharrison.com.au/ )",
-   "license": "CC BY-SA 3.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "description": "Australian House of Representatives - Parliament of Australia.jpg"
-  },
-  {
-   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Palace_of_the_Parliament.jpg/960px-Palace_of_the_Parliament.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File:Palace_of_the_Parliament.jpg",
-   "author": "Nicolae Sfetcu",
-   "license": "CC BY-SA 4.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-   "description": "Palatul Parlamentului"
-  },
-  {
    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Palace_of_the_Parliament_in_Bucharest_%2851878975552%29.jpg/960px-Palace_of_the_Parliament_in_Bucharest_%2851878975552%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "page": "https://commons.wikimedia.org/wiki/File:Palace_of_the_Parliament_in_Bucharest_(51878975552).jpg",
    "author": "William John Gauthier from Denmark",
@@ -335,6 +311,14 @@
    "license": "CC BY 4.0",
    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
    "description": "Clădire cu steagul UE"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Bucuresti_palatul_parlamentului_view.jpg/960px-Bucuresti_palatul_parlamentului_view.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Bucuresti_palatul_parlamentului_view.jpg",
+   "author": "Alessio Damato",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "description": "Palatul Parlamentului, București"
   }
  ],
  "economy": [
@@ -494,22 +478,6 @@
   }
  ],
  "tech": [
-  {
-   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Kerala_university_malayalam_computing_workshop_2022_2.jpg/960px-Kerala_university_malayalam_computing_workshop_2022_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "page": "https://commons.wikimedia.org/wiki/File:Kerala_university_malayalam_computing_workshop_2022_2.jpg",
-   "author": "Indurema",
-   "license": "CC BY-SA 4.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "description": "Kerala university malayalam computing workshop 2022 2.jpg"
-  },
-  {
-   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Kerala_university_malayalam_computing_workshop_2022_3.jpg/960px-Kerala_university_malayalam_computing_workshop_2022_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "page": "https://commons.wikimedia.org/wiki/File:Kerala_university_malayalam_computing_workshop_2022_3.jpg",
-   "author": "Indurema",
-   "license": "CC BY-SA 4.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "description": "Kerala university malayalam computing workshop 2022 3.jpg"
-  },
   {
    "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Computer_motherboard.jpg",
    "page": "https://commons.wikimedia.org/wiki/File:Computer_motherboard.jpg",
