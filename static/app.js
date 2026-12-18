@@ -222,8 +222,12 @@ function photoTopic(title,summary,cat){
     ['christmas',/\b(colind\w*|craciun\w*|mos craciun|bradul de craciun|targ\w* de craciun|sarbatori\w* de iarna|corul patriarhiei)\b/],
     ['traffic',/\b(trafic\w*|metrorex|metrou\w*|stb|autostrad\w*|circulati\w*|accident\w*|avion\w*|aeroport\w*|trenul|trenuri|calea ferata)\b/],
     ['auto',/\b(masini|masina|masinilor|automobil\w*|vehicul\w*|sofer\w*|camion\w*|autocar\w*|autoturism\w*|taximetrist\w*|taxi|industri\w* auto|producator\w* auto|uzina auto|dacia|renault|tesla|volkswagen|masini electrice|vehicule electrice)\b/],
+    ['naval',/\b(nave|nava|navelor|fregat\w*|submarin\w*|portavion\w*|marina militara|marea neagra|sulina|bara sulina)\b/],
     ['military',/\b(armata|armatei|militari\w*|soldat\w*|rezervist\w*|bundeswehr|nato|avion de vanatoare|avioane de vanatoare|f-16|tancuri|tancul|artilerie|rachete|racheta\w* balistic\w*|aparare aeriana|fortele armate|razboi\w*|sabotaj\w*|securitate\w*|ocupat\w*|s-400|aparare\w*|sistem\w* de aparare|ministerul apararii|mapn|frontul|ofensiva|invazi\w*|dron\w*|nave lovite|spatiului aerian)\b/],
-    ['entertainment',/\b(serial\w*|film\w*|cinema\w*|actor\w*|actrita\w*|streaming|netflix|hbo|disney|amazon prime|concert\w*|muzic\w*|cantaret\w*|vocea romaniei|festival\w*|teatru\w*|opera|autor\w*|scriitor\w*|vedet\w*|gastronomi\w*|bucataria|restaurant\w*)\b/],
+    ['film',/\b(serial\w*|film\w*|cinema\w*|actor\w*|actrita\w*|streaming|netflix|hbo|disney|amazon prime|regizor\w*|ecranizare\w*)\b/],
+    ['music',/\b(vocea romaniei|concert\w*|muzic\w*|cantaret\w*|cantareata\w*|melodi\w*|album\w*|microfon\w*)\b/],
+    ['entertainment',/\b(festival\w*|teatru\w*|opera|autor\w*|scriitor\w*|vedet\w*|gastronomi\w*|bucataria|restaurant\w*)\b/],
+    ['tourism',/\b(turist\w*|turism\w*|bucovina|maramures|traditii\w*|traditional\w*|manastir\w*|vacant\w*|destinatie turistica)\b/],
     ['tech',/\b(tehnologi\w*|inovati\w*|android|iphone|smartphone\w*|software|laptop\w*|procesor\w*|chatgpt|openai|anthropic|claude|gemini|grok|chatbot\w*|model de limbaj|inteligenta artificiala|gadget\w*|aplicati\w*|internet\w*|tiktok|facebook|google|microsoft|apple|samsung|robot\w*|dron\w*)\b/],
     ['science',/\b(nasa|spacex|racheta\w*|laborator\w*|cercetar\w*|inovati\w*|stiinta|stiintific\w*|cercetar\w*|astronom\w*|satelit\w*|asteroid\w*|planeta marte)\b/],
     ['international',/\b(trump|putin|zelenski|lukasenko|congresul sua|casa alba|sua|nato|onu|ucrain\w*|rusia|rusi\w*|israel\w*|gaza|palestin\w*|liban\w*|egipt\w*|china|chinez\w*|germania|franta|marea britanie|italia|spania|polonia|ungaria|bulgaria|moldova|europa|uniunea europeana|summit\w*|g20|atac\w* terorist)\b/],
@@ -231,7 +235,7 @@ function photoTopic(title,summary,cat){
     ['police',/\b(politia|politiei|politist\w*|jandarm\w*|anchet\w*|arest\w*|amenint\w*|infracti\w*|bomba|bombe|impusc\w*|incendiu\w*|exploz\w*|detinut\w*)\b/],
     ['sport',/\b(fotbal\w*|fcsb|dinamo|craiova|uefa|fifa|liga|goluri|golul|meci\w*|sport\w*|tenis\w*|formula 1|antrenor\w*|jucator\w*|campionat\w*|olimpiad\w*|handbal\w*|baschet\w*|ferrari|mare\w* premiu|superliga\w*|arbitr\w*)\b/],
     ['economy',/\b(impozit\w*|taxare\w*|bursa|burse|invest\w*|investitor\w*)\b/],
-    ['romania',/\b(turist\w*|turism\w*)\b/],
+    ['cities',/\b(brasov|cluj|timisoara|iasi|constanta|galati|ploiesti|oradea|sibiu|arad|pitesti|bacau)\b/],
     ['politics',/\b(referendum\w*|consultati cetatenii|consultarea cetatenilor|aleger\w*|votul|votare\w*|urne\w*|parlament\w*|guvern\w*|ordonant\w*|politic\w*|premier\w*|ministr\w*|presedinte\w*|nicusor dan|partid\w*|primar\w*|consiliul|consiliu local|consiliu judetean|usr|psd|pnl|aur|aep)\b/],
     ['economy',/\b(economi\w*|inflati\w*|bursa|burse|bitcoin|crypto\w*|salari\w*|pensi\w*|bnr|dobanz\w*|preturi|pretul|buget\w*|taxe|taxele|impozit\w*|fiscal\w*|bancnote|euro|carburant\w*|benzina|motorina|scumpir\w*|datorie\w*|imprumut\w*|banca|banci|credit\w*|ipotec\w*|chirii|imobiliar\w*|afaceri|bani|export\w*|angajator\w*|angajati|locuri de munca|somaj\w*|fabrica|uzina|productie|industrie|industrial\w*|agricultur\w*|energie|energetic\w*|tva|moda|brand\w*)\b/],
     ['weather',/\b(meteo|ninsoare|zapada|ploaie|furtun\w*|canicula|gerul|vant puternic|cod galben|cod portocaliu|cod rosu)\b/],
@@ -286,7 +290,7 @@ function pickPhoto(topic,a,seenTopics){
     const related={christmas:['entertainment','romania'],auto:['traffic','romania'],
       press:['romania'],bucharest:['romania'],romania:['bucharest','international'],
       international:['romania'],military:['international','romania'],politics:['romania'],economy:['romania'],
-      entertainment:['christmas','romania'],weather:['environment','romania']};
+      entertainment:['film','music','romania'],film:['entertainment','romania'],music:['entertainment','christmas','romania'],tourism:['romania','cities'],cities:['romania','tourism'],naval:['military','international'],weather:['environment','romania']};
     const seen=new Set(seenTopics||[]);seen.add(topic);
     for(const alt of (related[topic]||['romania','international']))
       if(!seen.has(alt))return pickPhoto(alt,a,seen);

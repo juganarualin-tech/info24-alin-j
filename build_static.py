@@ -265,6 +265,74 @@ def same_story_titles(title_a, title_b):
         bool(proper_names(title_a) & proper_names(title_b))
 
 
+_EVENT_CONCEPTS = [
+    ('drone', r'dron\w*'),
+    ('ship', r'\b(nav[aei]\w*|vasul|vasele)\b'),
+    ('blacksea', r'marea neagra|sulina|bara sulina'),
+    ('attack', r'\b(lovit\w*|atacat\w*|atacul|incident\w*|exploz\w*)\b'),
+    ('earthquake', r'\b(cutremur\w*|seism\w*)\b'),
+    ('fire', r'\bincendi\w*\b'),
+    ('flood', r'\binundat\w*\b'),
+    ('crash', r'\baccident\w*\b'),
+    ('strike', r'\b(greva|greve|protest\w*)\b'),
+    ('arrest', r'\b(arestat\w*|retinut\w*|arestul)\b'),
+    ('death', r'\b(murit|deces\w*|morti|victime)\b'),
+    ('missile', r'\b(rachete|racheta|missile)\b'),
+    ('hostage', r'\b(ostatici|rapit\w*)\b'),
+    ('election', r'\b(alegeri|alegerile|votul|scrutin\w*)\b'),
+]
+_EVENT_ANCHORS = {'drone', 'blacksea', 'earthquake', 'missile', 'hostage'}
+_EVENT_COMMON = set(
+    'romania romanilor romaneasca guvernul presedintele ministrul '
+    'anuntat potrivit vineri joi miercuri marti luni sambata duminica '
+    'informat informeaza precizari declarat declara sustine spune '
+    'noul noua mare mari primul prima dupa despre pentru comunicat '
+    'deputat guvernul rusia ucraina europa bucuresti presedinte '
+    'ministru partidul politica nationala'.split())
+
+
+def event_fingerprint(item):
+    """Amprenta evenimentului: concepte rare din titlu (dronă + nave +
+    Marea Neagră/Sulina), ca aceeași știre rescrisă cu titluri complet
+    diferite de 3 redacții să fie recunoscută ca un singur eveniment."""
+    t = _flat(item.get('title') or '')
+    return {name for name, pat in _EVENT_CONCEPTS if re.search(pat, t)}
+
+
+def _rare_tokens(title):
+    return {_stem(w) for w in title_tokens(title)
+            if len(w) >= 7 and w not in _EVENT_COMMON}
+
+
+def _proper_tokens(title):
+    words = re.findall(r'[A-ZĂÂÎȘȚ][a-zăâîșț]+', title or '')
+    return {_flat(w) for w in words[1:]} - _EVENT_COMMON
+
+
+def _within_48h(a, b):
+    try:
+        ta = datetime.fromisoformat((a.get('published') or '').replace('Z', '+00:00'))
+        tb = datetime.fromisoformat((b.get('published') or '').replace('Z', '+00:00'))
+    except ValueError:
+        return True
+    return abs((ta - tb).total_seconds()) <= 48 * 3600
+
+
+def same_event(a, b):
+    """Același eveniment: titluri similare SAU amprentă comună de
+    concepte rare (≥3 concepte, dintre care cel puțin o ancoră rară,
+    în 48h) SAU ≥3 cuvinte rare comune + un nume propriu comun."""
+    if same_story_titles(a['title'], b['title']):
+        return True
+    if not _within_48h(a, b):
+        return False
+    shared = event_fingerprint(a) & event_fingerprint(b)
+    if len(shared) >= 3 and shared & _EVENT_ANCHORS:
+        return True
+    return len(_rare_tokens(a['title']) & _rare_tokens(b['title'])) >= 3 and \
+        bool(_proper_tokens(a['title']) & _proper_tokens(b['title']))
+
+
 def demote_duplicate_stories(items):
     """Aceeași știre de la mai multe surse apare o singură dată în
     primele carduri: reprezentantul grupului (preferat: cu poză reală,
@@ -282,7 +350,7 @@ def demote_duplicate_stories(items):
 
     for i in range(n):
         for j in range(i + 1, n):
-            if same_story_titles(items[i]['title'], items[j]['title']):
+            if same_event(items[i], items[j]):
                 parent[find(i)] = find(j)
     groups = {}
     for i in range(n):
@@ -350,7 +418,7 @@ def balance_sources(items, window=18, cap=5):
         counts[item['source']] = counts.get(item['source'], 0) + 1
 
     def duplicate(item):
-        return any(same_story_titles(item['title'], seen['title'])
+        return any(same_event(item, seen)
                    for seen in selected)
 
     take(items[0])  # cea mai nouă știre rămâne prima
