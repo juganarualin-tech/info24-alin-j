@@ -362,21 +362,26 @@ function weatherCode(c){if(c==null)return['unknown','Stare nespecificată'];if(c
 // (vreme curentă, prognoza 2 zile, tabul Vremea) — SVG umplut cu
 // gradient, aceeași mărime/stil, fără emoji sau imagini amestecate.
 function weatherIcon(kind){
-  const sun='<circle cx="32" cy="32" r="13" fill="url(#wxSun)"/>'+[0,45,90,135,180,225,270,315].map(d=>`<rect x="30.4" y="6" width="3.2" height="9" rx="1.6" fill="#f5a623" transform="rotate(${d} 32 32)"/>`).join('');
-  const cloud=(x,y,sc,fill)=>`<g transform="translate(${x} ${y}) scale(${sc})"><path d="M18 44a10 10 0 0 1-1.6-19.9A14 14 0 0 1 43.6 20 11 11 0 0 1 46 44z" fill="${fill}"/></g>`;
-  const drops=[20,32,44].map(x=>`<path d="M${x} 50l-3 8" stroke="#3a8dde" stroke-width="3.4" stroke-linecap="round"/>`).join('');
-  const flakes=[20,32,44].map(x=>`<g stroke="#5aa7e8" stroke-width="2.6" stroke-linecap="round"><path d="M${x} 50v9M${x-4} 52.5l8 4M${x+4} 52.5l-8 4"/></g>`).join('');
+  // Set unic modern v5.3: aceleași forme și paletă puternică la orice
+  // mărime (64px curent, 42px prognoză) — soare chihlimbar cu raze
+  // groase rotunjite, nor albastru-gri cu contur definit, picături
+  // albastre pline. Fără tonuri palide/spălate sau linii subțiri.
+  const rays=(cx,cy,r,w,len)=>[0,45,90,135,180,225,270,315].map(d=>`<rect x="${cx-w/2}" y="${cy-r-len}" width="${w}" height="${len}" rx="${w/2}" fill="#f59e0b" transform="rotate(${d} ${cx} ${cy})"/>`).join('');
+  const sun=rays(32,32,15,5,9)+'<circle cx="32" cy="32" r="13" fill="url(#wxSun)" stroke="#e8890c" stroke-width="2"/>';
+  const cloud=(x,y,sc,dark)=>`<g transform="translate(${x} ${y}) scale(${sc})"><path d="M18 44a10 10 0 0 1-1.6-19.9A14 14 0 0 1 43.6 20 11 11 0 0 1 46 44z" fill="url(#${dark?'wxCloudDark':'wxCloud'})" stroke="${dark?'#47617d':'#5e88ad'}" stroke-width="2.4" stroke-linejoin="round"/></g>`;
+  const drops=[20,32,44].map(x=>`<path d="M${x} 48c2.6 3.6 4.2 6 4.2 8.4a4.2 4.2 0 1 1-8.4 0c0-2.4 1.6-4.8 4.2-8.4z" fill="#2b7cd3"/>`).join('');
+  const flakes=[20,32,44].map(x=>`<g stroke="#3d8bd8" stroke-width="3.2" stroke-linecap="round"><path d="M${x} 50v10M${x-4.4} 52.4l8.8 5.2M${x+4.4} 52.4l-8.8 5.2"/></g>`).join('');
   const body={
     sun,
-    partly:'<circle cx="24" cy="22" r="10" fill="url(#wxSun)"/>'+[0,45,90,135,180,225,270,315].map(d=>`<rect x="22.6" y="3" width="2.8" height="7" rx="1.4" fill="#f5a623" transform="rotate(${d} 24 22)"/>`).join('')+cloud(6,14,1,'url(#wxCloud)'),
-    cloud:cloud(2,6,1.05,'url(#wxCloud)'),
-    fog:cloud(2,0,1.0,'url(#wxCloud)')+[50,57].map(y=>`<rect x="14" y="${y}" width="36" height="3.4" rx="1.7" fill="#9fb3c8"/>`).join(''),
-    rain:cloud(2,-2,1.0,'url(#wxCloud)')+drops,
-    snow:cloud(2,-2,1.0,'url(#wxCloud)')+flakes,
-    storm:cloud(2,-2,1.0,'url(#wxCloudDark)')+'<path d="M34 44L26 58h6l-3 8 11-15h-6l3-7z" fill="#f5b921"/>',
-    unknown:cloud(2,6,1.05,'url(#wxCloud)')
-  }[kind]||cloud(2,6,1.05,'url(#wxCloud)');
-  return `<svg class="wx-icon" viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><radialGradient id="wxSun" cx="38%" cy="35%" r="75%"><stop offset="0%" stop-color="#ffd968"/><stop offset="100%" stop-color="#f59e0b"/></radialGradient><linearGradient id="wxCloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#c9d6e4"/></linearGradient><linearGradient id="wxCloudDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dbe5f0"/><stop offset="100%" stop-color="#93a8bf"/></linearGradient></defs>${body}</svg>`;
+    partly:rays(23,21,12,4.4,7)+'<circle cx="23" cy="21" r="10" fill="url(#wxSun)" stroke="#e8890c" stroke-width="2"/>'+cloud(7,15,1,false),
+    cloud:cloud(2,6,1.05,false),
+    fog:cloud(2,-1,1.0,false)+[46,52,58].map(y=>`<rect x="13" y="${y}" width="38" height="4" rx="2" fill="#6f93b4"/>`).join(''),
+    rain:cloud(2,-3,1.0,false)+drops,
+    snow:cloud(2,-3,1.0,false)+flakes,
+    storm:cloud(2,-3,1.0,true)+'<path d="M35 40L25 55h6.5L28 63l12-15h-6.5l3.5-8z" fill="#f7b500" stroke="#d99400" stroke-width="1.6" stroke-linejoin="round"/>',
+    unknown:cloud(2,6,1.05,false)
+  }[kind]||cloud(2,6,1.05,false);
+  return `<svg class="wx-icon" viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><radialGradient id="wxSun" cx="38%" cy="35%" r="78%"><stop offset="0%" stop-color="#ffd23e"/><stop offset="100%" stop-color="#f59e0b"/></radialGradient><linearGradient id="wxCloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f4f9fd"/><stop offset="100%" stop-color="#9dbfdd"/></linearGradient><linearGradient id="wxCloudDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b8cbdd"/><stop offset="100%" stop-color="#647f9c"/></linearGradient></defs>${body}</svg>`;
 }
 function weatherScene(code,isDay){
   const kind=code==null?'cloud':code===0?'sun':code<=2?'suncloud':code===3?'cloud':code<50?'fog':code<70?'rain':code<80?'snow':code<85?'rain':code<90?'snow':'storm';
