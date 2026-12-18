@@ -221,14 +221,15 @@ function photoTopic(title,summary,cat){
     ['press',/\b(tipografi\w*|presa scrisa|ziarul|ziarele|cotidian\w*|redacti\w*|jurnalist\w*|publicatie\w*)\b/],
     ['christmas',/\b(colind\w*|craciun\w*|mos craciun|bradul de craciun|targ\w* de craciun|sarbatori\w* de iarna|corul patriarhiei)\b/],
     ['traffic',/\b(trafic\w*|metrorex|metrou\w*|stb|autostrad\w*|circulati\w*|accident\w*|avion\w*|aeroport\w*|trenul|trenuri|calea ferata)\b/],
-    ['auto',/\b(masini|masina|masinilor|automobil\w*|vehicul\w*|sofer\w*|camion\w*|autocar\w*|autoturism\w*)\b/],
-    ['international',/\b(trump|putin|zelenski|lukasenko|congresul sua|casa alba|sua|nato|onu|ucrain\w*|rusia|rusi\w*|israel\w*|gaza|palestin\w*|liban\w*|egipt\w*|china|chinez\w*|europa|uniunea europeana|summit\w*|g20|razboiul|razboi|atac\w* terorist)\b/],
-    ['health',/\b(spital\w*|sanatat\w*|medic\w*|virus\w*|vaccin\w*|pacient\w*|clinica\w*|boala|cancer\w*|infect\w*|crucea rosie)\b/],
+    ['auto',/\b(masini|masina|masinilor|automobil\w*|vehicul\w*|sofer\w*|camion\w*|autocar\w*|autoturism\w*|industria auto|industrie auto|producator\w* auto|uzina auto|dacia|renault|tesla|volkswagen|masini electrice|vehicule electrice)\b/],
+    ['military',/\b(armata|armatei|militari\w*|soldat\w*|rezervist\w*|bundeswehr|nato|avion de vanatoare|avioane de vanatoare|f-16|tancuri|tancul|artilerie|rachete|racheta\w* balistic\w*|aparare aeriana|fortele armate|ministerul apararii|mapn)\b/],
+    ['international',/\b(trump|putin|zelenski|lukasenko|congresul sua|casa alba|sua|nato|onu|ucrain\w*|rusia|rusi\w*|israel\w*|gaza|palestin\w*|liban\w*|egipt\w*|china|chinez\w*|germania|franta|marea britanie|italia|spania|polonia|ungaria|bulgaria|moldova|europa|uniunea europeana|summit\w*|g20|razboiul|razboi|atac\w* terorist)\b/],
+    ['health',/\b(spital\w*|sanatat\w*|medic\w*|virus\w*|vaccin\w*|ebola|gripa|covid\w*|oase|mersul pe jos|pacient\w*|clinica\w*|boala|cancer\w*|infect\w*|crucea rosie)\b/],
     ['police',/\b(politia|politiei|politist\w*|jandarm\w*|anchet\w*|arest\w*|amenint\w*|infracti\w*|bomba|bombe|impusc\w*|incendiu\w*|exploz\w*|detinut\w*)\b/],
     ['sport',/\b(fotbal\w*|fcsb|dinamo|craiova|uefa|fifa|liga|goluri|golul|meci\w*|sport\w*|tenis\w*|formula 1|antrenor\w*|jucator\w*|campionat\w*|olimpiad\w*|handbal\w*|baschet\w*)\b/],
-    ['tech',/\b(tehnologi\w*|android|iphone|smartphone\w*|software|laptop\w*|procesor\w*|chatgpt|openai|grok|inteligenta artificiala|gadget\w*|aplicati\w*|internet\w*|tiktok|facebook|google|microsoft|apple|samsung|robot\w*|dron\w*)\b/],
+    ['tech',/\b(tehnologi\w*|android|iphone|smartphone\w*|software|laptop\w*|procesor\w*|chatgpt|openai|anthropic|claude|gemini|grok|chatbot\w*|model de limbaj|inteligenta artificiala|gadget\w*|aplicati\w*|internet\w*|tiktok|facebook|google|microsoft|apple|samsung|robot\w*|dron\w*)\b/],
     ['science',/\b(nasa|spacex|racheta\w*|laborator\w*|stiinta|stiintific\w*|cercetar\w*|astronom\w*|satelit\w*|asteroid\w*|planeta marte)\b/],
-    ['economy',/\b(economi\w*|inflati\w*|bursa|burse|bitcoin|crypto\w*|salari\w*|pensi\w*|bnr|dobanz\w*|preturi|pretul|buget\w*|taxe|taxele|impozit\w*|fiscal\w*|ordonant\w*|bancnote|euro|carburant\w*|benzina|motorina|scumpir\w*|datorie\w*|imprumut\w*|banca|banci|credit\w*|ipotec\w*|chirii|imobiliar\w*|afaceri|bani)\b/],
+    ['economy',/\b(economi\w*|inflati\w*|bursa|burse|bitcoin|crypto\w*|salari\w*|pensi\w*|bnr|dobanz\w*|preturi|pretul|buget\w*|taxe|taxele|impozit\w*|fiscal\w*|ordonant\w*|bancnote|euro|carburant\w*|benzina|motorina|scumpir\w*|datorie\w*|imprumut\w*|banca|banci|credit\w*|ipotec\w*|chirii|imobiliar\w*|afaceri|bani|export\w*|angajator\w*|angajati|locuri de munca|somaj\w*|fabrica|uzina|productie|industrie|industrial\w*)\b/],
     ['weather',/\b(meteo|ninsoare|zapada|ploaie|furtun\w*|canicula|gerul|vant puternic|cod galben|cod portocaliu|cod rosu)\b/],
     ['environment',/\b(mediu|clima\w*|poluar\w*|padur\w*|natura|defris\w*|incalzire globala|cutremur\w*|seism\w*)\b/],
     ['entertainment',/\b(cinema\w*|film\w*|festival\w*|actor\w*|muzic\w*|vedet\w*|concert\w*|teatru\w*|opera|carte|carti|autor\w*|scriitor\w*|cantaret\w*|vocea romaniei|gastronomi\w*|bucataria|restaurant\w*)\b/],
@@ -282,7 +283,7 @@ function pickPhoto(topic,a,seenTopics){
     // Niciodată presele de tipografie ('press') ca umplutură generică.
     const related={christmas:['entertainment','romania'],auto:['traffic','romania'],
       press:['romania'],bucharest:['romania'],romania:['bucharest','international'],
-      international:['romania'],politics:['romania'],economy:['romania'],
+      international:['romania'],military:['international','romania'],politics:['romania'],economy:['romania'],
       entertainment:['christmas','romania'],weather:['environment','romania']};
     const seen=new Set(seenTopics||[]);seen.add(topic);
     for(const alt of (related[topic]||['romania','international']))
