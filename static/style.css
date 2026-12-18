@@ -96,13 +96,13 @@ img{max-width:100%;display:block}
 .data-row:last-of-type{border-bottom:0}
 .positive{color:var(--good);font-weight:700}.negative{color:var(--bad);font-weight:700}
 .weatherbig{display:flex;align-items:center;gap:18px;margin:8px 0}
-.weathericon{font-size:54px;line-height:1}
+.weathericon{display:inline-flex;line-height:0}.weathericon .wx-icon{width:64px;height:64px}
 .temp{font-size:52px;font-weight:900;line-height:1}
 .forecast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
 .forecast-full{grid-template-columns:repeat(4,1fr)}
 .day{background:var(--card2);border:1px solid var(--line);border-radius:14px;
   padding:12px 8px;text-align:center;display:grid;gap:3px;justify-items:center}
-.day i{font-style:normal;font-size:24px}
+.day i{font-style:normal;display:flex;justify-content:center;line-height:0}.day i .wx-icon{width:42px;height:42px}
 .day span{color:var(--muted);font-size:12.5px}
 .radio-panel{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
 .radio-panel h2{margin:2px 0}
