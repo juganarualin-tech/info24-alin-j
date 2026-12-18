@@ -38,7 +38,7 @@ FEEDS = {
     'entertainment': '(filme OR muzică OR vedete OR cinema) when:5d', 'science': '(știință OR cercetare OR spațiu OR NASA) when:7d',
     'environment': '(mediu OR climă OR poluare OR natură) when:5d', 'alerts': '(alertă meteo OR cutremur OR RO-ALERT OR ISU) România when:2d',
     'press': '(site:digi24.ro OR site:hotnews.ro OR site:agerpres.ro OR site:stirileprotv.ro OR site:g4media.ro OR site:mediafax.ro OR site:ziare.com) when:1d',
-    'trending': '', 'bucharest': 'București when:3d',
+    'trending': '', 'bucharest': '(București OR "Primăria Capitalei" OR STB OR Metrorex) when:3d',
 }
 DIRECT_FEEDS = {
     'home': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://hotnews.ro/feed'),
@@ -73,7 +73,11 @@ DIRECT_FEEDS = {
               ('Ziare.com', 'https://ziare.com/rss/actualitate.xml'),
               ('Mediafax', 'https://www.mediafax.ro/feed')],
     'trending': [('Libertatea', 'https://www.libertatea.ro/feed'), ('Digi24', 'https://www.digi24.ro/rss')],
-    'bucharest': [('HotNews', 'https://hotnews.ro/feed'), ('Libertatea', 'https://www.libertatea.ro/feed')],
+    'bucharest': [('Digi24', 'https://www.digi24.ro/rss'), ('HotNews', 'https://hotnews.ro/feed'),
+                  ('Ziare.com', 'https://ziare.com/rss/actualitate.xml'),
+                  ('Mediafax', 'https://www.mediafax.ro/feed'),
+                  ('Libertatea', 'https://www.libertatea.ro/feed'),
+                  ('Adevărul', 'https://adevarul.ro/rss')],
 }
 
 
@@ -477,6 +481,95 @@ def balance_sources(items, window=18, cap=5):
     return selected + rest
 
 
+# Categoria București: DOAR știri despre București (cererea lui Alin,
+# 2026-12-18). Politica națională/guvernul/parlamentul aflate în București
+# NU contează dacă știrea nu e despre oraș; Ilfovul (Otopeni, Voluntari,
+# Popești etc.) nu contează fără mențiune explicită de București.
+_BUCHAREST_MARKERS = re.compile(
+    r'\b(bucuresti\w*|bucurestean\w*|primaria capitalei|primarul capitalei|'
+    r'primar general|primaria generala|consiliul general al municipiului|'
+    r'cgmb|sectorul [1-6]\b|sector [1-6]\b|primaria sectorului|'
+    r'primarul sectorului|stb|metrorex|magistrala m[1-6]\b|'
+    r'termoenergetica|apa nova|politia locala (bucuresti|sector)|'
+    r'centura (bucurestiului|capitalei)|arena nationala|'
+    r'spitalul (fundeni|floreasca|universitar|bagdasar|marie curie|elias|'
+    r'colentina|grigore alexandrescu|gomoiu|filantropia|panduri)|'
+    r'institutul (clinic fundeni|national de boli infectioase matei bals)|'
+    r'matei bals|aeroportul baneasa|parcul (herastrau|cismigiu|tineretului|'
+    r'izvor|carol|alexandru ioan cuza|ior)|lacul (herastrau|floreasca|tei)|'
+    r'piata (universitatii|romana|victoriei|unirii|obor|sudului|'
+    r'constitutiei|presei libere|revolutiei)|calea (victoriei|mosilor|'
+    r'rahovei|giulesti|ferentari|13 septembrie)|soseaua (kiseleff|'
+    r'pantelimon|colentina|stefan cel mare|mihai bravu|pipera|'
+    r'virtutii|salaj|berceni|oltenitei|giurgiului|alexandriei|'
+    r'chitila|bucuresti-ploies\w*)|bulevardul (unirii|magheru|dacia|'
+    r'aviatorilor|primaverii|decebal|basarabia|chisinau|camil ressu|'
+    r'theodor pallady|iuliu maniu|timisoara|ghencea|eroilor|'
+    r'independentei|regina elisabeta|carol i|ferdinand|pache protopopescu|'
+    r'lacul tei|barbu vacarescu|calea floreasca|mihai bravu|'
+    r'nicolae grigorescu|1 decembrie 1918|metalurgiei|tineretului|'
+    r'constantin brancoveanu|alexandru obregia|dimitrie cantemir|'
+    r'gheorghe sincai|marasesti|lascar catargiu|ion mihalache|'
+    r'nicolae titulescu|expozitiei|poligrafiei|aerogarii)|'
+    r'(cartierul|zona|strada) (berceni|pantelimon|titan|balta alba|'
+    r'dristor|obor|colentina|floreasca|dorobanti|baneasa|rahova|'
+    r'ferentari|giulesti|crangasi|drumul taberei|ghencea|cotroceni|'
+    r'vitan|dudesti|iancului|muncii|gorjului|lujerului|pacii|'
+    r'aparatorii patriei|tineretului|brancoveanu|andronache|'
+    r'fundeni|baicului|doamna ghica|pantelimon|salajan|ozana|'
+    r'ramnicu sarat|delfinului|militari|aviation|aviatiei|'
+    r'baneasa|primaverii|herastrau|stefan cel mare|mosilor|'
+    r'unirii|universitatii|romana|victoriei|timpuri noi|'
+    r'eroii revolutiei|aparatorii|piata sudului|berceni)|'
+    r'\b(berceni|pantelimon|balta alba|dristor|colentina|floreasca|'
+    r'dorobanti|baneasa|rahova|ferentari|giulesti|crangasi|'
+    r'drumul taberei|ghencea|herastrau|cismigiu|'
+    r'andronache|baicului|salajan|ozana|delfinului|aviatiei|'
+    r'aparatorii patriei|eroii revolutiei)\b)')
+_BUCHAREST_CAPITAL = re.compile(
+    r'\b(capitala|capitalei)\b(?!\s+(europeana|culturala|mondiala|'
+    r'ucrainei|rusiei|frantei|germaniei|italiei|spaniei|poloniei|'
+    r'ungariei|bulgariei|moldovei|turciei|grecei|austriei|cehiei|'
+    r'slovaciei|croatiei|serbiei|sloveniei|lituaniei|letoniei|'
+    r'estoniei|finlandei|suedei|norvegiei|danemarcei|irlandei|'
+    r'portugaliei|olandei|belgiei|elvetiei|marii britanii|'
+    r'statelor unite|sua|chinei|japoniei|coreei|israelului|'
+    r'iranului|irakului|siriei|libanului|egiptului))')
+_BUCHAREST_ILFOV_ONLY = re.compile(
+    r'\b(ilfov|otopeni|voluntari|popesti-leordeni|popesti|chiajna|'
+    r'buftea|bragadiru|magurele|domnesti|corbeanca|mogosoaia|'
+    r'balotesti|snagov|pipera|tunari|stefanestii de jos|'
+    r'cernica|glina|jilava|1 decembrie ilfov)\b')
+
+
+_BUCHAREST_STRONG = re.compile(
+    r'\b(primaria capitalei|primarul capitalei|primar general|'
+    r'primaria generala|consiliul general al municipiului|cgmb|'
+    r'sectorul [1-6]\b|primaria sectorului|primarul sectorului|'
+    r'stb|metrorex|termoenergetica|apa nova)\b')
+
+
+def is_bucharest(item):
+    """True doar dacă știrea e clar despre București: marker de oraș în
+    TITLU (numele orașului, primărie/sectoare, STB/Metrorex, cartiere,
+    piețe/bulevarde/spitale/parcuri bucureștene, „capitala” în sensul
+    românesc) sau instituție bucureșteană în rezumat. O mențiune
+    întâmplătoare a orașului doar în rezumat (firmă fondată acolo,
+    persoană care se mută) nu ajunge. Fără marker = nu intră, oricât
+    de puține știri rămân (nu se umple cu știri naționale)."""
+    title = _flat(item.get('title') or '')
+    summary = _flat(item.get('summary') or '')
+    if re.search(r'bursa (de la|de valori) bucuresti', title):
+        return False  # nume de instituție financiară națională, nu orașul
+    if 'bucuresti' in title:
+        return True
+    if _BUCHAREST_ILFOV_ONLY.search(title):
+        return False
+    if _BUCHAREST_MARKERS.search(title) or \
+            _BUCHAREST_CAPITAL.search(title):
+        return True
+    return bool(_BUCHAREST_STRONG.search(summary))
+
 def load_news(category):
     q = FEEDS[category]
     params = {'hl': 'ro', 'gl': 'RO', 'ceid': 'RO:ro'}
@@ -502,6 +595,10 @@ def load_news(category):
             if key not in seen:
                 items.append(item)
                 seen.add(key)
+    if category == 'bucharest':
+        items = [x for x in items if is_bucharest(x)]
+        if not items:
+            return []  # puține/niciuna e corect; nu păstrăm fișierul vechi
     if not items:
         raise ValueError('All news sources unavailable')
     if category == 'breaking':
