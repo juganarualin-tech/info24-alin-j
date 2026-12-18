@@ -33,7 +33,7 @@ FEEDS = {
     'romania': 'România when:3d', 'international': '(internațional OR Europa OR mondial) when:3d',
     'sport': '(sport OR fotbal OR tenis OR Formula 1) when:3d', 'politics': '(politică OR guvern OR parlament) România when:3d',
     'economy': '(economie OR inflație OR salarii OR pensii) România when:3d',
-    'markets': '(bursă OR Bitcoin OR piețe financiare) when:3d', 'traffic': 'București (trafic OR accident OR restricții OR STB OR Metrorex) when:2d',
+    'markets': '(bursă OR Bitcoin OR piețe financiare) when:3d',
     'tech': '(tehnologie OR inteligență artificială OR gadgeturi) when:5d', 'health': '(sănătate OR medicină OR cercetare medicală) when:5d',
     'entertainment': '(filme OR muzică OR vedete OR cinema) when:5d', 'science': '(știință OR cercetare OR spațiu OR NASA) when:7d',
     'environment': '(mediu OR climă OR poluare OR natură) when:5d', 'alerts': '(alertă meteo OR cutremur OR RO-ALERT OR ISU) România when:2d',
@@ -60,7 +60,6 @@ DIRECT_FEEDS = {
                  ('HotNews', 'https://hotnews.ro/feed')],
     'economy': [('HotNews', 'https://hotnews.ro/c/economie/feed'), ('Ziare.com', 'https://ziare.com/rss/business.xml'), ('Digi24', 'https://www.digi24.ro/rss/stiri/economie')],
     'markets': [('HotNews', 'https://hotnews.ro/c/economie/feed'), ('Ziare.com', 'https://ziare.com/rss/business.xml')],
-    'traffic': [('HotNews', 'https://hotnews.ro/feed'), ('Libertatea', 'https://www.libertatea.ro/feed')],
     'tech': [('HotNews', 'https://hotnews.ro/feed'), ('Digi24', 'https://www.digi24.ro/rss/stiri/sci-tech')],
     'health': [('Digi24', 'https://www.digi24.ro/rss/stiri/actualitate/sanatate'),
                ('HotNews', 'https://hotnews.ro/feed')],
@@ -570,6 +569,52 @@ def is_bucharest(item):
         return True
     return bool(_BUCHAREST_STRONG.search(summary))
 
+# Fiecare categorie cu știrile ei caracteristice (Alin, 2026-12-18):
+# fluxurile directe generale (HotNews/Libertatea/Digi24) NU mai intră
+# nefiltrate în categorii tematice. Un articol intră doar dacă titlul
+# (sau, pentru markeri puternici, rezumatul) arată tema categoriei.
+# home/breaking/press/trending sunt generale prin definiție.
+_CATEGORY_RULES = {
+ 'romania': r'\b(romania|romaniei|romanesc\w*|romani|romanilor|bucuresti\w*|capitala|guvernul|parlamentul|presedintele romaniei|ministrul|ministerul|primaria|judetul|autostrada|calea ferata|cfr|anaf|bnr|ins|dsu|isu|politia romana|armata romana|mapn|mae|ccr|iccj|dna|diicot)\b',
+ 'international': r'\b(sua|statele unite|rusia|rusiei|ucraina|ucrainei|europa|uniunea europeana|ue|nato|onu|germania|franta|italia|spania|polonia|ungaria|bulgaria|moldova|turcia|grecia|austria|cehia|slovacia|croatia|serbia|marea britanie|regatul unit|anglia|londra|paris|berlin|roma|madrid|kiev|moscova|washington|new york|china|japonia|coreea|israel|iran|irak|siria|liban|egipt|cuba|pakistan|india|brazil|argentina|mexic|canada|australia|trump|zelenski|putin|meloni|macron|orban|ursula|comisia europeana|parlamentul european|consiliul european|g7|g20|fmi|banca mondiala|oms|ambasador\w*|ambasada|strainatate|international\w*|mondial\w*|global\w*)\b',
+ 'sport': r'\b(fotbal\w*|handbal\w*|baschet\w*|tenis\w*|volei|rugby|atletism|inot|box|mma|formula 1|f1|motogp|ciclism|schi|gimnastica|olimpiad\w*|campionat\w*|superliga|liga 1|liga campionilor|champions league|europa league|cupa romaniei|cupa mondiala|euro 20\d\d|mondialul|meci\w*|gol\w*|antrenor\w*|jucator\w*|fotbalist\w*|portar\w*|atacant\w*|mijlocas\w*|fundas\w*|arbitr\w*|play-off|playoff|retrograd\w*|transfer\w*|echipa nationala|nationala romaniei|fcsb|dinamo|rapid|cfr cluj|universitatea craiova|farul|petrolul|otelul|uta|hermannstadt|sepsi|csm bucuresti|steaua|simona halep|halep|sabalenka|djokovic|alcaraz|sinner|verstappen|hamilton|sportiv\w*|sportul|sport\b|medalie\w*|podium|finala|semifinala|sferturi|remiza|victorie|infrangere|clasament|derby|stadion\w*|suporteri|galerie|selectioner|convocat\w*|accidentat\w*|scor\b|etapa a|etapa \d|grupa \w|calificare|eliminat\w* din|promovat\w*|retrogradat\w*)\b',
+ 'politics': r'\b(guvern\w*|parlament\w*|partid\w*|ministru\w*|minister\w*|premier\w*|presedinte\w*|alegeri|vot\w*|lege|legii|proiect de lege|ordonanta\w*|deputat\w*|senator\w*|primar\w*|coalitie|opozitie|aur|psd|pnl|usr|udmr|pot|sos romania|bolojan|nicusor dan|ciolacu|ciucu|grindeanu|kelemen|simion|lasconi|geoana|iohannis|executivul|palatul victoria|palatul parlamentului|cotroceni|ccr|curtea constitutionala|referendum|aparare nationala|frontiera|securitate nationala|csat|sri|sie|consiliul local|consiliul judetean|prefect\w*|politic\w*|demisie|demisionat|numire|remaniere|motiu\w* de cenzura|bugetul de stat)\b',
+ 'economy': r'\b(economie|economic\w*|buget\w*|salari\w*|pensii\w*|alocatii\w*|inflatie|preturi\w*|taxe|impozit\w*|tva|accize|banca|banci|bnr|curs valutar|euro|dolar\w*|leu|lei\b|afaceri|compani\w*|firme|angajat\w*|angajari|somaj|piata muncii|investiti\w*|investitor\w*|export\w*|import\w*|industrie|industrial\w*|agricultura|fermieri|energie|electricitate|gaze naturale|petrol|carburant\w*|benzina|motorina|facturi|consumator\w*|comert|vanzari|profit|pierderi|cifra de afaceri|faliment|insolventa|imobiliare|locuinte|credite|dobanzi|datorie publica|deficit|pib|crestere economica|recesiune|antreprenor\w*|startup|retail|supermarket|producator\w*|fabrica|uzina|platite|plati|indemnizatii|venituri|cheltuieli|fondul de rezerva|autostrada|autostrazi|infrastructura|transportatori|taximetristi|tarife|scumpiri|ieftiniri)\b',
+ 'markets': r'\b(bursa|burse|actiuni\w*|bitcoin|crypto|criptomoned\w*|ethereum|solana|ripple|indicele|indici|bvb|tranzacti\w*|investitori|obligatiuni\w*|cotati\w*|bet\b|dow jones|nasdaq|s&p|wall street|aurul|argintul|petrolul brent|wti|rulaj\w*|capitalizare|listare|ipo|dividende)\b',
+ 'tech': r'\b(tehnologie|tehnologic\w*|inteligenta artificiala|\bia\b|chatgpt|openai|google|apple|microsoft|meta|amazon|nvidia|samsung|iphone|android|smartphone|telefon mobil|gadget\w*|software|aplicatie|aplicatii|internet|online|digital\w*|robot\w*|drona|drone comerciale|computer\w*|laptop|procesor|cip\w*|semiconductor\w*|5g|6g|telecom|orange|vodafone|digi mobil|retea sociala|facebook|instagram|tiktok|youtube|whatsapp|securitate cibernetica|atac cibernetic|atacuri cibernetice|hacker\w*|cibernetic\w*|date personale|parola|parole|cloud|server\w*|programator\w*|it\b|startup tech|vehicul electric|masina electrica|tesla|spacex|starlink|satelit\w*|bratara inteligenta|ceas inteligent|smartwatch|casti wireless|console|playstation|xbox|nintendo|joc video|gaming|streaming|netflix|hbo|disney\+)\b',
+ 'health': r'\b(sanatate|sanatatii|spital\w*|medic\w*|pacient\w*|boala|boli|cancer|oncologic\w*|virus\w*|vaccin\w*|gripa|covid|infecti\w*|cnas|ministerul sanatatii|rezidentiat|tarife de garda|garda\b|urgente|upu|smurd|ambulanta|tratament\w*|terapie|chirurg\w*|operatie|transplant|donatori|farmacie|medicamente|antibiotic\w*|diabet|tensiune|inima|cardiovascular\w*|avc|accident vascular|dementa|alzheimer|sanatate mintala|psiholog\w*|nutritie|obezitate|protonoterapie|radioterapie|chimioterapie|analize medicale|screening|epidemie|pandemie|ebola|rujeola|hepatita|tuberculoza)\b',
+ 'entertainment': r'\b(film\w*|actor\w*|actrita|muzica|muzical\w*|concert\w*|vedeta|vedete|vocea romaniei|teatru|cinema|serial\w*|netflix|hbo|disney|horoscop|manele|rochia|tinuta|festival\w*|spectacol\w*|cantaret\w*|cantareata|artist\w*|album|piesa|melodie|hit\b|topuri muzicale|premiu|premii|oscar|grammy|cannes|carte|roman\w*|scriitor\w*|autor\w*|literatura|poezie|expozitie|muzeu|dans\w*|umor|comedie|reality show|emisiune|prezentator\w*|influencer\w*|tiktok|instagram|youtube|colinde|targ de craciun)\b',
+ 'science': r'\b(stiinta|stiintific\w*|cercetator\w*|cercetare|nasa|esa|spatiu|spatial\w*|univers\w*|planeta|planete|telescop\w*|fizica|chimie|biologie|arheolog\w*|fosil\w*|descoperire|descoperit|astronom\w*|galaxie|stea|stele|gaura neagra|marte|luna\b|soarele|sistem solar|asteroid\w*|cometa|eclipsa|genetica|adn|evolutie|specie|specii|clima antica|geolog\w*|vulcan\w*|ocean\w*|adancuri|expeditie|laborator\w*|experiment\w*|memorie|creier|neurostiinta|cuantic\w*)\b',
+ 'environment': r'\b(mediu|clima|climatic\w*|poluare|poluat\w*|natura|padure|paduri|reciclare|deseuri|emisii|carbon|co2|animale salbatice|arie protejata|parc national|biodiversitate|specii protejate|ursi|lupi|seceta|canicula|inundatii|defrisare|taiere ilegala|ape|rau\b|rauri|lacuri|delta dunarii|aer curat|calitatea aerului|indicele calitatii aerului|antipoluare|centura verde|spatii verzi|plantare|impadurire|energie verde|regenerabil\w*|panouri solare|eoliene|sustenabil\w*)\b',
+ 'alerts': r'\b(alerta|alerte|ro-alert|cutremur\w*|seism\w*|incendiu\w*|accident\w*|inundati\w*|furtuna|vijelie|cod galben|cod portocaliu|cod rosu|isu|dsu|evacuare|evacuati|explozie|explozii|prabusire|deraiere|coliziune|victime|raniti|decedat|morti|disparut\w*|cautat de politie|interventie|pompieri|salvamont|avalanse|alunecare de teren|grindina|viscol|ceata densa|canicula extrema|ger)\b',
+}
+_CATEGORY_COMPILED = {k: re.compile(v) for k, v in _CATEGORY_RULES.items()}
+
+
+def in_category(category, item):
+    """Articolul aparține categoriei doar dacă e caracteristic ei."""
+    if category == 'bucharest':
+        return is_bucharest(item)
+    rule = _CATEGORY_COMPILED.get(category)
+    if rule is None:
+        return True  # home/breaking/press/trending: generale
+    title = _flat(item.get('title') or '')
+    if rule.search(title):
+        # România nu primește știri pur internaționale doar pentru că
+        # apar cuvântul „România” într-un context extern minor, și
+        # Internațional nu primește politica internă românească.
+        if category == 'international' and re.search(
+                r'\b(guvernul|parlamentul|presedintele romaniei|'
+                r'primaria|judetul|aur|psd|pnl|usr)\b', title) and not re.search(
+                r'\b(ue|nato|onu|sua|rusia|ucraina|europa|bruxelles|'
+                r'comisia europeana|ambasador)\b', title):
+            return False
+        return True
+    # Strict: doar titlul decide tema. Rezumatul aducea scurgeri
+    # (Ungaria în România, Cuba în Alerte) prin mențiuni întâmplătoare.
+    return False
+
+
 def load_news(category):
     q = FEEDS[category]
     params = {'hl': 'ro', 'gl': 'RO', 'ceid': 'RO:ro'}
@@ -595,8 +640,8 @@ def load_news(category):
             if key not in seen:
                 items.append(item)
                 seen.add(key)
-    if category == 'bucharest':
-        items = [x for x in items if is_bucharest(x)]
+    items = [x for x in items if in_category(category, x)]
+    if category in _CATEGORY_COMPILED or category == 'bucharest':
         if not items:
             return []  # puține/niciuna e corect; nu păstrăm fișierul vechi
     if not items:
