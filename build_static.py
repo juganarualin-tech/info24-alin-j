@@ -329,8 +329,25 @@ def same_event(a, b):
     shared = event_fingerprint(a) & event_fingerprint(b)
     if len(shared) >= 3 and shared & _EVENT_ANCHORS:
         return True
-    return len(_rare_tokens(a['title']) & _rare_tokens(b['title'])) >= 3 and \
-        bool(_proper_tokens(a['title']) & _proper_tokens(b['title']))
+    if len(_rare_tokens(a['title']) & _rare_tokens(b['title'])) >= 3 and \
+            bool(_proper_tokens(a['title']) & _proper_tokens(b['title'])):
+        return True
+    # Același eveniment cu titluri rescrise: nume propriu comun +
+    # cuvinte de conținut comune (Angela Merkel / alertă / locuință),
+    # sau același număr distinctiv + cuvinte comune (7,3% alocații/
+    # pensii, 12 ani magistrați). Flexiunile românești se compară prin
+    # prefix, iar anii calendaristici nu contează ca număr.
+    def pref(title):
+        return {(w[:6] if len(w) >= 7 else w)
+                for w in title_tokens(title)}
+    shared = pref(a['title']) & pref(b['title'])
+    proper = {w[:5] for w in _proper_tokens(a['title'])} & \
+        {w[:5] for w in _proper_tokens(b['title'])}
+    if proper and len(shared) >= 3:
+        return True
+    numbers = {w for w in shared if w.isdigit()
+               and not (len(w) == 4 and w.startswith('20'))}
+    return bool(numbers) and len(shared) >= 3
 
 
 def demote_duplicate_stories(items):

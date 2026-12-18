@@ -1,5 +1,5 @@
-const CACHE='info24-shell-v26';
-const ASSETS=['./','index.html','style.css?v=25','app.js?v=25','monetizare.js?v=25','icon.svg','manifest.webmanifest',
+const CACHE='info24-shell-v27';
+const ASSETS=['./','index.html','style.css?v=26','app.js?v=26','monetizare.js?v=26','icon.svg','manifest.webmanifest',
   'despre.html','contact.html','confidentialitate.html','termeni.html','cookies.html','ghiduri.html',
   'politica-editoriala.html','drepturi-autor.html','publicitate.html','accesibilitate.html',
   'ghid-verificare-stire.html','ghid-prognoza-meteo.html','ghid-curs-bnr.html',
