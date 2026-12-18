@@ -71,6 +71,16 @@ function loading(){const b=E('div','cards');for(let i=0;i<6;i++)b.append(E('div'
 // INFO24 Photo: curated open-license contextual photographs, not event photographs.
 const photoCatalog = {
   "news": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Bucharest_Skyline.jpg/960px-Bucharest_Skyline.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Bucharest_Skyline.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bucharest_Skyline.jpg",
+    "title": "Bucharest Skyline.jpg",
+    "author": "Dan Mihai Pitea",
+    "description": "Panoramă București",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "press": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Zeitungen-01.jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Zeitungen-01.jpg",
     "page": "https://commons.wikimedia.org/wiki/File:Zeitungen-01.jpg",
@@ -201,27 +211,40 @@ const photoCatalog = {
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   }
 };
-function photoTopic(title,cat){
-  const s=String(title||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  // Prefer general topic imagery rather than guessing an individual or event location.
+function photoTopic(title,summary,cat){
+  const flat=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  // Tema se alege după subiectul știrii, nu după sursă/categorie: un
+  // card fără poză de la editor (ex. HotNews) primește o imagine
+  // ilustrativă legată de titlu. Presele de tipografie (tema 'press')
+  // apar DOAR la știri despre presă/media, niciodată generic.
   const rules=[
-    ['health',/\b(spital\w*|sanatat\w*|medic\w*|virus\w*|vaccin\w*|pacient\w*|clinica\w*|boala|cancer\w*|infect\w*)\b/],
-    ['police',/\b(politi\w*|jandarm\w*|anchet\w*|arest\w*|amenint\w*|infracti\w*|bomba|bombe|impusc\w*)\b/],
-    ['traffic',/\b(trafic\w*|metrorex|metrou\w*|stb|autostrad\w*|circulati\w*|transport\w*|accident\w*)\b/],
-    ['sport',/\b(fotbal\w*|fcsb|dinamo|uefa|fifa|liga|goluri|meci\w*|sport\w*)\b/],
-    ['tech',/\b(tehnologi\w*|android|iphone|smartphone\w*|software|laptop\w*|procesor\w*|chatgpt|openai|inteligenta artificiala|gadget\w*)\b/],
-    ['economy',/\b(economi\w*|inflati\w*|bursa|burse|bitcoin|crypto\w*|salari\w*|pensi\w*|bnr|dobanz\w*|preturi|buget\w*)\b/],
-    ['environment',/\b(mediu|clima\w*|poluar\w*|padur\w*|natura|defris\w*|incalzire globala)\b/],
-    ['entertainment',/\b(cinema\w*|film\w*|festival\w*|actor\w*|muzic\w*|vedet\w*)\b/],
-    ['science',/\b(nasa|laborator\w*|stiinta|stiintific\w*|cercetar\w*|astronom\w*|satelit\w*)\b/],
-    ['politics',/\b(parlament\w*|guvern\w*|aleger\w*|politic\w*|premier\w*|ministr\w*)\b/],
-    ['romania',/\b(bucuresti|romania|romaneasc\w*|romanesc\w*)\b/]
+    ['press',/\b(tipografi\w*|presa scrisa|ziarul|ziarele|cotidian\w*|redacti\w*|jurnalist\w*|publicatie\w*)\b/],
+    ['christmas',/\b(colind\w*|craciun\w*|mos craciun|bradul de craciun|targ\w* de craciun|sarbatori\w* de iarna|corul patriarhiei)\b/],
+    ['traffic',/\b(trafic\w*|metrorex|metrou\w*|stb|autostrad\w*|circulati\w*|accident\w*|avion\w*|aeroport\w*|trenul|trenuri|calea ferata)\b/],
+    ['auto',/\b(masini|masina|masinilor|automobil\w*|vehicul\w*|sofer\w*|camion\w*|autocar\w*|autoturism\w*)\b/],
+    ['international',/\b(trump|putin|zelenski|lukasenko|congresul sua|casa alba|sua|nato|onu|ucrain\w*|rusia|rusi\w*|israel\w*|gaza|palestin\w*|liban\w*|egipt\w*|china|chinez\w*|europa|uniunea europeana|summit\w*|g20|razboiul|razboi|atac\w* terorist)\b/],
+    ['health',/\b(spital\w*|sanatat\w*|medic\w*|virus\w*|vaccin\w*|pacient\w*|clinica\w*|boala|cancer\w*|infect\w*|crucea rosie)\b/],
+    ['police',/\b(politia|politiei|politist\w*|jandarm\w*|anchet\w*|arest\w*|amenint\w*|infracti\w*|bomba|bombe|impusc\w*|incendiu\w*|exploz\w*|detinut\w*)\b/],
+    ['sport',/\b(fotbal\w*|fcsb|dinamo|craiova|uefa|fifa|liga|goluri|golul|meci\w*|sport\w*|tenis\w*|formula 1|antrenor\w*|jucator\w*|campionat\w*|olimpiad\w*|handbal\w*|baschet\w*)\b/],
+    ['tech',/\b(tehnologi\w*|android|iphone|smartphone\w*|software|laptop\w*|procesor\w*|chatgpt|openai|grok|inteligenta artificiala|gadget\w*|aplicati\w*|internet\w*|tiktok|facebook|google|microsoft|apple|samsung|robot\w*|dron\w*)\b/],
+    ['science',/\b(nasa|spacex|racheta\w*|laborator\w*|stiinta|stiintific\w*|cercetar\w*|astronom\w*|satelit\w*|asteroid\w*|planeta marte)\b/],
+    ['economy',/\b(economi\w*|inflati\w*|bursa|burse|bitcoin|crypto\w*|salari\w*|pensi\w*|bnr|dobanz\w*|preturi|pretul|buget\w*|taxe|taxele|impozit\w*|fiscal\w*|ordonant\w*|bancnote|euro|carburant\w*|benzina|motorina|scumpir\w*|datorie\w*|imprumut\w*|banca|banci|credit\w*|ipotec\w*|chirii|imobiliar\w*|afaceri|bani)\b/],
+    ['weather',/\b(meteo|ninsoare|zapada|ploaie|furtun\w*|canicula|gerul|vant puternic|cod galben|cod portocaliu|cod rosu)\b/],
+    ['environment',/\b(mediu|clima\w*|poluar\w*|padur\w*|natura|defris\w*|incalzire globala|cutremur\w*|seism\w*)\b/],
+    ['entertainment',/\b(cinema\w*|film\w*|festival\w*|actor\w*|muzic\w*|vedet\w*|concert\w*|teatru\w*|opera|carte|carti|autor\w*|scriitor\w*|cantaret\w*|vocea romaniei|gastronomi\w*|bucataria|restaurant\w*)\b/],
+    ['politics',/\b(parlament\w*|guvern\w*|aleger\w*|politic\w*|premier\w*|ministr\w*|presedinte\w*|nicusor dan|partid\w*|primar\w*|consiliul|usr|psd|pnl|aur|aep)\b/],
+    ['bucharest',/\b(bucuresti|capitala|sectorul|primaria capitalei)\b/],
+    ['romania',/\b(romania|romaneasc\w*|romanesc\w*|patriarh\w*|biseric\w*)\b/]
   ];
-  for(const [key,re] of rules)if(re.test(s))return key;
+  const match=v=>{const t=flat(v);for(const [key,re] of rules)if(re.test(t))return key;return null};
+  const fromTitle=match(title);if(fromTitle)return fromTitle;
+  const fromSummary=match(summary);if(fromSummary)return fromSummary;
   if(cat==='markets'||cat==='fx')return 'economy';
-  if(cat==='bucharest')return 'romania';
-  if(cat==='alerts'||cat==='breaking')return 'news';
-  return Object.prototype.hasOwnProperty.call(photoCatalog,cat)?cat:'news';
+  if(cat==='bucharest')return 'bucharest';
+  if(cat==='alerts')return 'weather';
+  if(cat==='international')return 'international';
+  if(cat==='home'||cat==='breaking'||cat==='press'||cat==='trending'||cat==='romania')return 'romania';
+  return Object.prototype.hasOwnProperty.call(photoCatalog,cat)?cat:'romania';
 }
 let photoPools=null;
 const photoPoolsReady=fetch('photos.json').then(r=>r.ok?r.json():null).then(d=>{photoPools=d}).catch(()=>{});
@@ -246,7 +269,7 @@ function sameStory(a,b){
   let inter=0;for(const w of a)if(b.has(w))inter++;
   return inter>=5&&inter/Math.min(a.size,b.size)>=0.5;
 }
-function pickPhoto(topic,a){
+function pickPhoto(topic,a,seenTopics){
   const pool=photoPools&&photoPools[topic];
   if(pool&&pool.length){
     let h=0;const key=String(a.id||a.title||'');
@@ -255,16 +278,22 @@ function pickPhoto(topic,a){
       const ph=pool[(h+k)%pool.length];
       if(!usedPhotos.has(photoKey(ph.url))){usedPhotos.add(photoKey(ph.url));return ph}
     }
-    // Pool epuizat: încearcă alt subiect înainte să repeți o poză.
-    if(topic!=='news')return pickPhoto('news',a);
+    // Pool epuizat: încearcă teme înrudite înainte să repeți o poză.
+    // Niciodată presele de tipografie ('press') ca umplutură generică.
+    const related={christmas:['entertainment','romania'],auto:['traffic','romania'],
+      press:['romania'],bucharest:['romania'],romania:['bucharest','international'],
+      international:['romania'],politics:['romania'],economy:['romania'],
+      entertainment:['christmas','romania'],weather:['environment','romania']};
+    const seen=new Set(seenTopics||[]);seen.add(topic);
+    for(const alt of (related[topic]||['romania','international']))
+      if(!seen.has(alt))return pickPhoto(alt,a,seen);
     return pool[h%pool.length];
   }
-  return photoCatalog[topic]||photoCatalog.news;
+  return photoCatalog[topic]||photoCatalog.romania;
 }
 function addArticlePhoto(visual,credit,a,cat){
   const label=visual.querySelector('.illustration-label');
-  const topic=photoTopic(a.title,cat);
-  const theme=pickPhoto(topic,a);
+  const topic=photoTopic(a.title,a.summary,cat);
   const plans=[];
   // Nicio poză repetată pe pagină: nici același URL (normalizat), nici
   // aceeași știre din altă sursă (adesea aceeași poză de agenție, URL
@@ -277,14 +306,22 @@ function addArticlePhoto(visual,credit,a,cat){
     }
     usedStoryTitles.push(tokens);
   }
-  plans.push(theme);
-  if(theme.original&&theme.original!==theme.url)plans.push({...theme,url:theme.original});
-  const fallback=pickPhoto('news',a);
-  if(fallback!==theme)plans.push(fallback);
-  let i=0;
+  // Poza tematică se alege abia când e nevoie de ea (card fără poză de
+  // la editor sau poză picată), ca să nu consume pool-ul pentru carduri
+  // care afișează poza reală a sursei.
+  plans.push({lazyTheme:true});
+  let i=0,themeTries=0;
   function next(){
     if(i>=plans.length)return;
-    const photo=plans[i++],img=E('img');
+    let photo=plans[i++];
+    if(photo.lazyTheme){
+      if(++themeTries>3)return;
+      photo=pickPhoto(topic,a);
+      if(photo.original&&photo.original!==photo.url)
+        plans.splice(i,0,{...photo,url:photo.original});
+      plans.push({lazyTheme:true});
+    }
+    const img=E('img');
     img.alt=photo.publisher?'':`Imagine ilustrativă: ${photo.description}`;
     img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
     img.onload=()=>{

@@ -218,6 +218,96 @@ def same_story(a, b):
     return inter >= 5 and inter / min(len(a), len(b)) >= 0.5
 
 
+def same_story_strict(a, b):
+    """Prag mai strict pentru retrogradarea știrii duplicate din primele
+    18 carduri: prinde perechea Nicușor Dan/colinde (5 cuvinte comune,
+    raport 0,56), dar nu contopește știri distincte despre aceeași
+    echipă/temă (ex. Craiova play-off vs Craiova învinsă, raport 0,50)."""
+    if not a or not b:
+        return False
+    inter = len(a & b)
+    ratio = inter / min(len(a), len(b))
+    return (inter >= 5 and ratio >= 0.55) or (inter >= 8 and ratio >= 0.45)
+
+
+def _stem(word):
+    for suffix in ('iilor', 'ilor', 'ului', 'elor', 'ile', 'ele', 'ii', 'ei'):
+        if len(word) > 5 and word.endswith(suffix):
+            return word[:-len(suffix)]
+    if len(word) > 6 and word[-1] in 'aiu':
+        return word[:-1]
+    return word
+
+
+def _flat(text):
+    t = unicodedata.normalize('NFD', (text or '').lower())
+    return ''.join(c for c in t if not unicodedata.combining(c))
+
+
+def same_story_titles(title_a, title_b):
+    """Aceeași știre: titluri similare sau același citat atribuit aceleiași
+    persoane (ex. Zelenski: „Ca în prima zi de război” în două redacții,
+    cu restul titlului complet diferit)."""
+    if same_story_strict(title_tokens(title_a), title_tokens(title_b)):
+        return True
+
+    def quote_tokens(title):
+        out = set()
+        for quote in re.findall(r'[„"«]([^”"»]{3,})[”"»]', title or ''):
+            out |= {_stem(w) for w in re.findall(r'[a-z0-9]+', _flat(quote))}
+        return out
+
+    def proper_names(title):
+        words = re.findall(r'[A-ZĂÂÎȘȚ][a-zăâîșț]+', title or '')
+        return {_flat(w) for w in words[1:]}
+
+    return len(quote_tokens(title_a) & quote_tokens(title_b)) >= 4 and \
+        bool(proper_names(title_a) & proper_names(title_b))
+
+
+def demote_duplicate_stories(items):
+    """Aceeași știre de la mai multe surse apare o singură dată în
+    primele carduri: reprezentantul grupului (preferat: cu poză reală,
+    apoi rezumatul cel mai complet, apoi cel mai vechi) ia locul celei
+    mai noi apariții din grup, iar duplicatele trec la coada listei
+    (deci după primele 18), fără să fie șterse."""
+    n = len(items)
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i in range(n):
+        for j in range(i + 1, n):
+            if same_story_titles(items[i]['title'], items[j]['title']):
+                parent[find(i)] = find(j)
+    groups = {}
+    for i in range(n):
+        groups.setdefault(find(i), []).append(i)
+    if all(len(g) == 1 for g in groups.values()):
+        return items
+    representative = {}
+    for root, members in groups.items():
+        representative[root] = min(members, key=lambda i: (
+            not items[i].get('image'),
+            -len(items[i].get('summary') or ''),
+            items[i].get('published') or '9999'))
+    ordered, demoted, emitted = [], [], set()
+    for i, item in enumerate(items):
+        root = find(i)
+        if len(groups[root]) == 1:
+            ordered.append(item)
+        elif root not in emitted:
+            emitted.add(root)
+            ordered.append(items[representative[root]])
+            demoted.extend(items[m] for m in groups[root]
+                           if m != representative[root])
+    return ordered + demoted
+
+
 def dedupe_photos(items):
     """Nicio poză repetată în aceeași categorie/pagină: prima știre își
     păstrează poza reală; duplicatele (același URL normalizat sau aceeași
@@ -259,18 +349,25 @@ def balance_sources(items, window=18, cap=5):
         selected.append(item)
         counts[item['source']] = counts.get(item['source'], 0) + 1
 
+    def duplicate(item):
+        return any(same_story_titles(item['title'], seen['title'])
+                   for seen in selected)
+
     take(items[0])  # cea mai nouă știre rămâne prima
     chosen = {id(items[0])}
     for source, minimum in minimums.items():
         for item in items:
             if counts.get(source, 0) >= minimum or len(selected) >= window:
                 break
-            if item['source'] == source and id(item) not in chosen:
+            if item['source'] == source and id(item) not in chosen \
+                    and not duplicate(item):
                 take(item)
                 chosen.add(id(item))
-    # Umple fereastra cronologic, cu plafon per sursă; relaxează plafonul
-    # doar dacă nu sunt destule surse ca să umple fereastra.
-    limit = cap
+    # Umple fereastra cronologic, cu plafon per sursă și fără aceeași
+    # știre de două ori; relaxează plafonul doar dacă nu sunt destule
+    # surse, iar duplicatele sunt admise doar ca ultimă soluție (dacă
+    # altfel fereastra nu se poate umple deloc).
+    limit, allow_duplicates = cap, False
     while len(selected) < window:
         progressed = False
         for item in items:
@@ -278,11 +375,18 @@ def balance_sources(items, window=18, cap=5):
                 break
             if id(item) in chosen or counts.get(item['source'], 0) >= limit:
                 continue
+            if not allow_duplicates and duplicate(item):
+                continue
             take(item)
             chosen.add(id(item))
             progressed = True
         if not progressed:
-            limit += 1
+            if limit < window:
+                limit += 1
+            elif not allow_duplicates:
+                allow_duplicates = True
+            else:
+                break
     selected.sort(key=lambda x: x['published'] or '', reverse=True)
     rest = [x for x in items if id(x) not in chosen]
     return selected + rest
@@ -319,7 +423,8 @@ def load_news(category):
         cutoff = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
         items = [x for x in items if x['published'] and x['published'] >= cutoff]
     if category == 'trending':
-        return dedupe_photos(balance_sources(items)[:24])
+        return dedupe_photos(balance_sources(
+            demote_duplicate_stories(items))[:24])
     items = sorted(items, key=lambda x: x['published'] or '', reverse=True)
     # Echilibru între surse: o redacție prolifică nu le îneacă pe celelalte.
     capped, per_source = [], {}
@@ -328,7 +433,8 @@ def load_news(category):
             continue
         per_source[item['source']] = per_source.get(item['source'], 0) + 1
         capped.append(item)
-    return dedupe_photos(balance_sources(capped[:100]))
+    return dedupe_photos(balance_sources(
+        demote_duplicate_stories(capped[:100])))
 
 
 WEATHER_PARAMS = {'latitude': 44.4268, 'longitude': 26.1025,
