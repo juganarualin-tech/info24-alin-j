@@ -359,43 +359,53 @@ return /\b(primaria capitalei|primarul capitalei|primar general|consiliul genera
 function articles(items,cat,hero=false){if(cat==='bucharest')items=items.filter(isBucharest);usedPhotos.clear();usedStoryTitles.length=0;if(!items.length)return E('div','message','Nu există articole pentru această selecție.');const g=E('div','cards');let shown=0;function add(){items.slice(shown,shown+18).forEach((a,i)=>g.append(article(a,cat,hero&&shown===0&&i===0)));shown+=18;more.hidden=shown>=items.length}const outer=E('div'),more=E('button','outline','Încarcă mai multe');more.style.marginTop='16px';more.onclick=add;outer.append(g,more);add();return outer}
 function weatherCode(c){if(c==null)return['unknown','Stare nespecificată'];if(c===0)return['sun','Senin'];if(c<=2)return['partly','Parțial noros'];if(c===3)return['cloud','Noros'];if(c<50)return['fog','Ceață'];if(c<70)return['rain','Ploaie'];if(c<80)return['snow','Ninsoare'];if(c<85)return['rain','Averse'];if(c<90)return['snow','Averse de ninsoare'];return['storm','Furtună']}
 // Set unic de pictograme meteo moderne: același design peste tot
-// (vreme curentă, prognoza 2 zile, tabul Vremea) — SVG umplut cu
-// gradient, aceeași mărime/stil, fără emoji sau imagini amestecate.
+// (banner, vreme curentă, prognoza 2 zile, tabul Vremea).
+// Forme meteo comune v5.4: bannerul și pictogramele folosesc EXACT
+// aceleași forme SVG (nor cu contur, soare cu raze scurte rotunjite,
+// aceeași umplere albastru-gri închisă ușor, nu spălată).
+function wxDefs(){return '<defs><radialGradient id="wxSun" cx="38%" cy="35%" r="78%"><stop offset="0%" stop-color="#ffd23e"/><stop offset="100%" stop-color="#f59e0b"/></radialGradient><linearGradient id="wxCloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d9e8f4"/><stop offset="100%" stop-color="#7ea6c6"/></linearGradient><linearGradient id="wxCloudDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a9bfd2"/><stop offset="100%" stop-color="#55718e"/></linearGradient></defs>'}
+function wxRays(cx,cy,r,w,len){return [0,45,90,135,180,225,270,315].map(d=>`<rect x="${cx-w/2}" y="${cy-r-len}" width="${w}" height="${len}" rx="${w/2}" fill="#f59e0b" transform="rotate(${d} ${cx} ${cy})"/>`).join('')}
+function wxSun(cx,cy,sc){return `<g transform="translate(${cx} ${cy}) scale(${sc}) translate(-32 -32)">${wxRays(32,32,15,5,9)}<circle cx="32" cy="32" r="13" fill="url(#wxSun)" stroke="#e8890c" stroke-width="2"/></g>`}
+function wxCloud(x,y,sc,dark){return `<g transform="translate(${x} ${y}) scale(${sc})"><path d="M18 44a10 10 0 0 1-1.6-19.9A14 14 0 0 1 43.6 20 11 11 0 0 1 46 44z" fill="url(#${dark?'wxCloudDark':'wxCloud'})" stroke="${dark?'#3d5873':'#4f7699'}" stroke-width="2.4" stroke-linejoin="round"/></g>`}
+function wxDrop(x,y,sc){return `<g transform="translate(${x} ${y}) scale(${sc})"><path d="M0 0c2.6 3.6 4.2 6 4.2 8.4a4.2 4.2 0 1 1-8.4 0c0-2.4 1.6-4.8 4.2-8.4z" fill="#2b7cd3"/></g>`}
+function wxFlake(x,y,sc){return `<g transform="translate(${x} ${y}) scale(${sc})" stroke="#3d8bd8" stroke-width="3.2" stroke-linecap="round"><path d="M0 0v10M-4.4 2.4l8.8 5.2M4.4 2.4l-8.8 5.2"/></g>`}
 function weatherIcon(kind){
-  // Set unic modern v5.3: aceleași forme și paletă puternică la orice
-  // mărime (64px curent, 42px prognoză) — soare chihlimbar cu raze
-  // groase rotunjite, nor albastru-gri cu contur definit, picături
-  // albastre pline. Fără tonuri palide/spălate sau linii subțiri.
-  const rays=(cx,cy,r,w,len)=>[0,45,90,135,180,225,270,315].map(d=>`<rect x="${cx-w/2}" y="${cy-r-len}" width="${w}" height="${len}" rx="${w/2}" fill="#f59e0b" transform="rotate(${d} ${cx} ${cy})"/>`).join('');
-  const sun=rays(32,32,15,5,9)+'<circle cx="32" cy="32" r="13" fill="url(#wxSun)" stroke="#e8890c" stroke-width="2"/>';
-  const cloud=(x,y,sc,dark)=>`<g transform="translate(${x} ${y}) scale(${sc})"><path d="M18 44a10 10 0 0 1-1.6-19.9A14 14 0 0 1 43.6 20 11 11 0 0 1 46 44z" fill="url(#${dark?'wxCloudDark':'wxCloud'})" stroke="${dark?'#47617d':'#5e88ad'}" stroke-width="2.4" stroke-linejoin="round"/></g>`;
-  const drops=[20,32,44].map(x=>`<path d="M${x} 48c2.6 3.6 4.2 6 4.2 8.4a4.2 4.2 0 1 1-8.4 0c0-2.4 1.6-4.8 4.2-8.4z" fill="#2b7cd3"/>`).join('');
-  const flakes=[20,32,44].map(x=>`<g stroke="#3d8bd8" stroke-width="3.2" stroke-linecap="round"><path d="M${x} 50v10M${x-4.4} 52.4l8.8 5.2M${x+4.4} 52.4l-8.8 5.2"/></g>`).join('');
+  const drops=[20,32,44].map(x=>wxDrop(x,48,1)).join('');
+  const flakes=[20,32,44].map(x=>wxFlake(x,50,1)).join('');
   const body={
-    sun,
-    partly:rays(23,21,12,4.4,7)+'<circle cx="23" cy="21" r="10" fill="url(#wxSun)" stroke="#e8890c" stroke-width="2"/>'+cloud(7,15,1,false),
-    cloud:cloud(2,6,1.05,false),
-    fog:cloud(2,-1,1.0,false)+[46,52,58].map(y=>`<rect x="13" y="${y}" width="38" height="4" rx="2" fill="#6f93b4"/>`).join(''),
-    rain:cloud(2,-3,1.0,false)+drops,
-    snow:cloud(2,-3,1.0,false)+flakes,
-    storm:cloud(2,-3,1.0,true)+'<path d="M35 40L25 55h6.5L28 63l12-15h-6.5l3.5-8z" fill="#f7b500" stroke="#d99400" stroke-width="1.6" stroke-linejoin="round"/>',
-    unknown:cloud(2,6,1.05,false)
-  }[kind]||cloud(2,6,1.05,false);
-  return `<svg class="wx-icon" viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><radialGradient id="wxSun" cx="38%" cy="35%" r="78%"><stop offset="0%" stop-color="#ffd23e"/><stop offset="100%" stop-color="#f59e0b"/></radialGradient><linearGradient id="wxCloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f4f9fd"/><stop offset="100%" stop-color="#9dbfdd"/></linearGradient><linearGradient id="wxCloudDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b8cbdd"/><stop offset="100%" stop-color="#647f9c"/></linearGradient></defs>${body}</svg>`;
+    sun:wxSun(32,32,1),
+    partly:wxSun(23,21,0.77)+wxCloud(7,15,1,false),
+    cloud:wxCloud(2,6,1.05,false),
+    fog:wxCloud(2,-1,1.0,false)+[46,52,58].map(y=>`<rect x="13" y="${y}" width="38" height="4" rx="2" fill="#6f93b4"/>`).join(''),
+    rain:wxCloud(2,-3,1.0,false)+drops,
+    snow:wxCloud(2,-3,1.0,false)+flakes,
+    storm:wxCloud(2,-3,1.0,true)+'<path d="M35 40L25 55h6.5L28 63l12-15h-6.5l3.5-8z" fill="#f7b500" stroke="#d99400" stroke-width="1.6" stroke-linejoin="round"/>',
+    unknown:wxCloud(2,6,1.05,false)
+  }[kind]||wxCloud(2,6,1.05,false);
+  return `<svg class="wx-icon" viewBox="0 0 64 64" role="img" aria-hidden="true">${wxDefs()}${body}</svg>`;
 }
 function weatherScene(code,isDay){
   const kind=code==null?'cloud':code===0?'sun':code<=2?'suncloud':code===3?'cloud':code<50?'fog':code<70?'rain':code<80?'snow':code<85?'rain':code<90?'snow':'storm';
   const sc=E('div','wxscene wxk-'+kind+(isDay===0?' wx-night':''));
   sc.setAttribute('aria-hidden','true');
-  if(kind==='sun'||kind==='suncloud')sc.append(E('div','wx-sun'));
-  if(isDay===0&&(kind==='sun'||kind==='suncloud'||kind==='cloud'))sc.append(E('div','wx-moon'));
-  const clouds=kind==='sun'?1:3;
-  for(let i=0;i<clouds;i++)sc.append(E('div','wx-cloud wx-c'+(i+1)));
-  if(kind==='rain'||kind==='storm'){const r=E('div','wx-rain');for(let i=0;i<28;i++)r.append(E('i','wx-drop wx-d'+(i%7)));sc.append(r)}
-  if(kind==='snow'){const r=E('div','wx-snow');for(let i=0;i<26;i++)r.append(E('i','wx-flake wx-f'+(i%6),'❄'));sc.append(r)}
-  if(kind==='storm')sc.append(E('div','wx-bolt','⚡'));
-  if(kind==='fog'){for(let i=0;i<3;i++)sc.append(E('div','wx-fog wx-fog'+(i+1)))}
-  sc.append(E('div','wx-ground'));
+  const dark=kind==='rain'||kind==='storm';
+  let art='';
+  if(isDay===0&&(kind==='sun'||kind==='suncloud'||kind==='cloud'))
+    art+='<circle cx="672" cy="52" r="30" fill="#e8eff7" stroke="#9db4cc" stroke-width="3"/><circle cx="660" cy="44" r="6" fill="#c3d2e2"/><circle cx="684" cy="62" r="4.5" fill="#c3d2e2"/>';
+  else if(kind==='sun'||kind==='suncloud')
+    art+=wxSun(672,56,1.9);
+  const clouds=kind==='sun'?[[70,58,2.6],[330,86,2.0]]
+    :[[40,34,3.0],[300,66,2.4],[540,30,2.7]];
+  art+=clouds.map(c=>wxCloud(c[0],c[1],c[2],dark)).join('');
+  if(kind==='rain'||kind==='storm')
+    art+=[90,170,250,360,450,560,650].map((x,i)=>wxDrop(x,112+(i%2)*14,1.15)).join('');
+  if(kind==='snow')
+    art+=[90,180,270,380,480,580,680].map((x,i)=>wxFlake(x,108+(i%2)*16,1.15)).join('');
+  if(kind==='storm')
+    art+='<g transform="translate(356 92) scale(1.5) translate(-32 -32)"><path d="M35 40L25 55h6.5L28 63l12-15h-6.5l3.5-8z" fill="#f7b500" stroke="#d99400" stroke-width="1.6" stroke-linejoin="round"/></g>';
+  if(kind==='fog')
+    art+=[104,122,140].map(y=>`<rect x="60" y="${y}" width="680" height="7" rx="3.5" fill="#6f93b4" opacity="0.75"/>`).join('');
+  sc.innerHTML=`<svg viewBox="0 0 800 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${wxDefs()}${art}</svg>`;
   return sc;
 }
 function weatherPanel(res,full=false){const d=res.data,c=d.current,w=weatherCode(c.weather_code),p=E('section','panel weatherpanel');p.append(E('div','eyebrow','BUCUREȘTI · VREMEA'),weatherScene(c.weather_code,c.is_day));const big=E('div','weatherbig'),text=E('div');text.append(E('div','temp',fmt(c.temperature_2m,0)+'°C'),E('div','',w[1]));const wIcon=E('span','weathericon');wIcon.innerHTML=weatherIcon(w[0]);big.append(wIcon,text);p.append(big,E('div','muted',`Resimțită ${fmt(c.apparent_temperature,0)}°C · Umiditate ${fmt(c.relative_humidity_2m,0)}% · Vânt ${fmt(c.wind_speed_10m,0)} km/h`));const f=E('div',full?'forecast forecast-full':'forecast');d.daily.time.slice(0,full?7:2).forEach((day,i)=>{const box=E('div','day'),dw=weatherCode(d.daily.weather_code[i]);const dIcon=E('i');dIcon.innerHTML=weatherIcon(dw[0]);box.append(E('strong','',new Date(day+'T12:00:00').toLocaleDateString('ro-RO',{weekday:'short'})),dIcon,E('b','',`${fmt(d.daily.temperature_2m_max[i],0)}° / ${fmt(d.daily.temperature_2m_min[i],0)}°`),E('span','',`Ploaie ${fmt(d.daily.precipitation_probability_max[i],0)}%`));f.append(box)});p.append(f,E('p','note',`${d.source||'Open-Meteo'} · ${status(res)}`));if(d.note)p.append(E('p','note',d.note));p.append(link(d.source?.startsWith('MET')?'https://www.met.no/en':'https://open-meteo.com/','Sursa datelor meteo ↗','read'));if(!full){const b=E('button','outline','Prognoza completă ↗');b.dataset.tab='weather';p.append(b)}return p}

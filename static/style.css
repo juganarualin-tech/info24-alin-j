@@ -577,3 +577,7 @@ body.light{--breaking:#d90429}
 .wx-drop{width:3px;background:linear-gradient(180deg,rgba(43,124,211,.15),#2b7cd3)}
 .wx-bolt{color:#f7b500;text-shadow:0 0 16px rgba(247,181,0,.75)}
 .wx-fog{background:rgba(255,255,255,.85);filter:blur(3px)}
+
+/* Vreme v5.4: bannerul folosește aceleași forme SVG ca pictogramele
+   (wxCloud/wxSun din app.js) — fără nori CSS separați. */
+.wxscene>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
