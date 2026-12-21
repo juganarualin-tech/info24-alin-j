@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "static" / "data"
 
 FEEDS = {
-    'home': '', 'breaking': '("breaking news" OR "ultima oră" OR "alertă") when:1d',
+    'home': '', 'breaking': '(sabotaj OR cutremur OR "RO-ALERT" OR explozie OR incendiu OR "a murit" OR virus OR epidemie) România when:2d',
     'romania': 'România when:3d', 'international': '(internațional OR Europa OR mondial) when:3d',
     'sport': '(sport OR fotbal OR tenis OR Formula 1) when:3d', 'politics': '(politică OR guvern OR parlament) România when:3d',
     'economy': '(economie OR inflație OR salarii OR pensii) România when:3d',
@@ -608,10 +608,113 @@ _CATEGORY_RULES = {
 _CATEGORY_COMPILED = {k: re.compile(v) for k, v in _CATEGORY_RULES.items()}
 
 
+
+# Breaking News: DOAR știri de șoc din România (Alin, 2026-12-21):
+# sabotaj/atac în România, cutremur resimțit în România, virus/epidemie
+# în România, moartea unei persoane cunoscute cu legătură cu România,
+# accident grav/incendiu/explozie în România, alertă majoră RO.
+# Străinătatea fără impact în România, politica/economia de rutină,
+# sportul, entertainmentul și horoscopul NU intră. Puține = corect.
+_RO_PLACES = (
+    'bucuresti|cluj|timisoara|iasi|constanta|craiova|brasov|galati|'
+    'ploiesti|oradea|braila|arad|pitesti|sibiu|bacau|targu mures|'
+    'baia mare|buzau|botosani|satu mare|ramnicu valcea|drobeta|suceava|'
+    'piatra neamt|targu jiu|targoviste|focsani|bistrita|resita|tulcea|'
+    'slatina|calarasi|giurgiu|deva|hunedoara|zalau|sfantu gheorghe|'
+    'alba iulia|vaslui|roman|turda|medias|lugoj|miercurea ciuc|petrosani|'
+    'pascani|mangalia|tecuci|slobozia|alexandria|voluntari|ilfov|'
+    'maramures|transilvania|moldova|oltenia|muntenia|dobrogea|banat|'
+    'crisana|vrancea|vrancei|buzau|constantei|'
+    'vrancei|galatiului|iasiului|clujului|timis|timisoarei|brasovului|'
+    'sibiului|arges|dambovita|prahova|neamt|sucevei|bacau|botosani|'
+    'vasluiului|ialomita|calarasiului|giurgiului|teleorman|olt|dolj|'
+    'gorj|valcea|mehedinti|cara[șs]-severin|caras severin|aradului|'
+    'bihor|satu mare|salaj|bistrita-nasaud|harghita|covasna|mures|'
+    'alba|hunedoarei|vrancea|tulcei|constanta|vrancea')
+_RO_CONTEXT = re.compile(
+    r'\b(romania|romaniei|romanesc\w*|romani\b|romanilor|ro-alert|'
+    r'isu|dsu|mapn|spatiul aerian romanesc|spatiu aerian romanesc|'
+    r'judetul|judete|in tara|la noi in tara|' + _RO_PLACES + r')\b')
+_FOREIGN = re.compile(
+    r'\b(sua|statele unite|rusia|ucraina|germania|franta|italia|spania|'
+    r'polonia|ungaria|bulgaria|turcia|grecia|austria|cehia|slovacia|'
+    r'croatia|serbia|marea britanie|anglia|londra|paris|berlin|roma|'
+    r'madrid|kiev|moscova|washington|china|japonia|coreea|israel|iran|'
+    r'irak|siria|liban|egipt|cuba|pakistan|india|brazil\w*|argentina|'
+    r'mexic|canada|australia|strainatate|in afara tarii)\b')
+_SHOCK = re.compile(
+    r'\b(sabotaj\w*|atentat\w*|atac terorist|atac armat|atac cu drone|'
+    r'atac cu rachete|atac cibernetic major|atac cibernetic|'
+    r'cutremur\w*|seism\w*|virus\w*|epidemie|pandemie|focar de|'
+    r'alerta sanitara|carantina|ro-alert|alerta extrema|alerta aeriana|'
+    r'spatiul aerian|spatiu aerian|drone\w* (in|peste|deasupra)|'
+    r'incursiune de drone|cod rosu|inundatii severe|inundatii|'
+    r'evacuare|evacuati|stare de urgenta|explozie|explozii|'
+    r'incendiu\w*|prabusire|prabusit\w*|deraiere|deraiat\w*|'
+    r'accident (grav|mortal|rutier|feroviar|aviatic)|'
+    r'carambol|coliziune|plan rosu|victime|morti si raniti|'
+    r'a murit|decesul|s-a stins din viata|a incetat din viata|'
+    r'gasit mort|gasita moarta|ucis\w*|impuscat\w*|injunghiat\w*|'
+    r'luat ostatici|ostatici|rapit\w*|disparut\w* fara urma)\b')
+_DEATH = re.compile(
+    r'\b(a murit|decesul|s-a stins din viata|a incetat din viata)\b')
+_KNOWN_ROLE = re.compile(
+    r'\b(fostul presedinte|fost presedinte|presedintele romaniei|'
+    r'actor\w*|actrita|cantaret\w*|cantareata|artist\w*|sportiv\w*|'
+    r'fotbalist\w*|politician\w*|ministru\w*|premier\w*|senator\w*|'
+    r'deputat\w*|scriitor\w*|regizor\w*|prezentator\w*|vedeta|'
+    r'campion\w*|antrenor\w*|patriarh\w*|mitropolit\w*|episcop\w*|'
+    r'academician\w*|profesor universitar|om de afaceri cunoscut)\b')
+_ROUTINE_EXCLUDE = re.compile(
+    r'\b(horoscop|meci\w*|gol\w*|campionat\w*|superliga|transfer\w*|'
+    r'concert\w*|film\w*|serial\w*|vedeta a|accize|tva|impozit\w*|'
+    r'salariul minim|bugetul|proiect de lege|ordonanta|alegeri|vot\w*|'
+    r'bitcoin|crypto|bursa|actiuni|alerta de calatorie|alerta de securitate bitcoin)\b')
+
+
+def is_breaking_shock_ro(item):
+    """True doar pentru șoc + România. Titlul decide șocul; contextul
+    românesc poate veni din titlu sau rezumat. Moartea intră doar pentru
+    persoană cunoscută (rol cunoscut sau nume propriu) cu legătură RO."""
+    title = _flat(item.get('title') or '')
+    summary = _flat(item.get('summary') or '')
+    if not _SHOCK.search(title):
+        return False
+    ro = bool(_RO_CONTEXT.search(title) or _RO_CONTEXT.search(summary)
+              or _RO_CONTEXT.search(_flat(item.get('source') or ''))
+              or is_bucharest(item))
+    if re.search(r'\b(aur|psd|pnl|usr|udmr)\b.*\b(dupa|reactioneaza|'
+                 r'critica|acuz\w*)\b', title):
+        return False  # reacție politică la o alertă, nu știrea de șoc
+    if _FOREIGN.search(title) and not _RO_CONTEXT.search(title):
+        return False
+    if _DEATH.search(title):
+        proper = len(re.findall(
+            r'\b[A-ZĂÂÎȘȚ][a-zăâîșț]+\s+[A-ZĂÂÎȘȚ][a-zăâîșț]+',
+            item.get('title') or '')) > 0
+        foreign_person = re.search(
+            r'\b(american\w*|britanic\w*|francez\w*|german\w*|'
+            r'italian\w*|spaniol\w*|rus\w*|ucrainean\w*|turc\w*|'
+            r'maghiar\w*|bulgar\w*|polonez\w*|chinez\w*|japonez\w*|'
+            r'indian\w*|brazilian\w*|argentinian\w*|canadian\w*|'
+            r'australian\w*|israelian\w*|iranian\w*|egiptean\w*)\b', title)
+        # Nume propriu în presa românească, fără marker străin =
+        # persoană cunoscută cu legătură cu România (rezumatul/sursa
+        # confirmă de obicei; titlul singur nu o poate dovedi altfel).
+        return (proper or bool(_KNOWN_ROLE.search(title))) and \
+            not foreign_person and (ro or proper)
+    if _ROUTINE_EXCLUDE.search(title) and not re.search(
+            r'\b(sabotaj|cutremur|ro-alert|explozie|incendiu|atentat|'
+            r'atac|epidemie|virus|cod rosu)\b', title):
+        return False
+    return ro
+
 def in_category(category, item):
     """Articolul aparține categoriei doar dacă e caracteristic ei."""
     if category == 'bucharest':
         return is_bucharest(item)
+    if category == 'breaking':
+        return is_breaking_shock_ro(item)
     rule = _CATEGORY_COMPILED.get(category)
     if rule is None:
         return True  # home/breaking/press/trending: generale
@@ -669,13 +772,13 @@ def load_news(category):
                 items.append(item)
                 seen.add(key)
     items = [x for x in items if in_category(category, x)]
-    if category in _CATEGORY_COMPILED or category == 'bucharest':
+    if category in _CATEGORY_COMPILED or category in ('bucharest', 'breaking'):
         if not items:
             return []  # puține/niciuna e corect; nu păstrăm fișierul vechi
     if not items:
         raise ValueError('All news sources unavailable')
     if category == 'breaking':
-        cutoff = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
         items = [x for x in items if x['published'] and x['published'] >= cutoff]
     if category == 'trending':
         return dedupe_photos(balance_sources(
