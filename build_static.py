@@ -383,6 +383,7 @@ _TOPIC_CONCEPTS = [
     ('pensii', r'\b(pensii\w*|pensionar\w*)\b'),
     ('salarii', r'\b(salari\w*|indemnizati\w*|alocati\w*)\b'),
     ('inflatie', r'\binflat\w*\b'),
+    ('bani', r'\b(bani\w*|plat\w*|incasar\w*)\b'),
     ('reducere', r'\b(reducer\w*|scader\w*|micsorar\w*)\b'),
     ('sabotaj', r'\bsabotaj\w*\b'),
     ('cutremur', r'\b(cutremur\w*|seism\w*)\b'),
@@ -420,7 +421,7 @@ def same_event_top(a, b):
     # de Finanțe despre TVA și despre buget sunt același eveniment de
     # presă, chiar dacă conceptul exact diferă (TVA vs buget).
     groups = [{'buget', 'tva', 'finante', 'deficit', 'impozit',
-               'pensii', 'salarii', 'inflatie'},
+               'pensii', 'salarii', 'inflatie', 'bani'},
               {'sabotaj', 'cutremur', 'drona', 'deces'}]
     ta, tb = _topic_fingerprint(a), _topic_fingerprint(b)
     return shared_words >= 2 and any(ta & g and tb & g for g in groups)
