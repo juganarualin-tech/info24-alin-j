@@ -370,6 +370,62 @@ def same_event(a, b):
     return bool(numbers) and len(shared) >= 3
 
 
+# Teme „de declarație” pentru Top vs Ultimele (v5.7): aceeași declarație
+# a aceluiași oficial, rescrisă de două redacții (Nazare/buget 2027 vs
+# Ministrul Finanțelor/Legea Bugetului; cele două TVA „prematur”), nu
+# trebuie să apară și în Top, și în Ultimele, nici de două ori în Top.
+_TOPIC_CONCEPTS = [
+    ('buget', r'\bbuget\w*\b'),
+    ('tva', r'\btva\b'),
+    ('finante', r'\b(finante\w*|financiar\w*)\b'),
+    ('deficit', r'\bdeficit\w*\b'),
+    ('impozit', r'\b(impozit\w*|taxe|accize)\b'),
+    ('pensii', r'\b(pensii\w*|pensionar\w*)\b'),
+    ('salarii', r'\b(salari\w*|indemnizati\w*|alocati\w*)\b'),
+    ('inflatie', r'\binflat\w*\b'),
+    ('reducere', r'\b(reducer\w*|scader\w*|micsorar\w*)\b'),
+    ('sabotaj', r'\bsabotaj\w*\b'),
+    ('cutremur', r'\b(cutremur\w*|seism\w*)\b'),
+    ('drona', r'\bdron\w*\b'),
+    ('deces', r'\b(a murit|deces\w*|s-a stins)\b'),
+]
+
+
+def _topic_fingerprint(item):
+    t = _flat((item.get('title') or '') + ' ' + (item.get('summary') or ''))
+    return {name for name, pat in _TOPIC_CONCEPTS if re.search(pat, t)}
+
+
+def same_event_top(a, b):
+    """Regulă mai strictă, doar pentru selecția Top: același eveniment
+    SAU aceeași temă de declarație — ≥2 concepte-temă comune (buget +
+    finanțe) ori 1 concept tare (TVA/buget/sabotaj) + ≥2 cuvinte de
+    conținut comune (TVA + prematur + reducere), în 48h."""
+    if same_event(a, b):
+        return True
+    if not _within_48h(a, b):
+        return False
+    shared_topics = _topic_fingerprint(a) & _topic_fingerprint(b)
+    if len(shared_topics) >= 2:
+        return True
+
+    def pref(title):
+        return {(w[:6] if len(w) >= 7 else w)
+                for w in title_tokens(title)}
+
+    shared_words = len(pref(a['title']) & pref(b['title']))
+    if shared_topics & {'tva', 'buget', 'sabotaj', 'cutremur'}:
+        return shared_words >= 2
+    # Același grup de teme + cuvinte comune: declarațiile ministrului
+    # de Finanțe despre TVA și despre buget sunt același eveniment de
+    # presă, chiar dacă conceptul exact diferă (TVA vs buget).
+    groups = [{'buget', 'tva', 'finante', 'deficit', 'impozit',
+               'pensii', 'salarii', 'inflatie'},
+              {'sabotaj', 'cutremur', 'drona', 'deces'}]
+    ta, tb = _topic_fingerprint(a), _topic_fingerprint(b)
+    return shared_words >= 2 and any(ta & g and tb & g for g in groups)
+
+
 def demote_duplicate_stories(items):
     """Aceeași știre de la mai multe surse apare o singură dată în
     primele carduri: reprezentantul grupului (preferat: cu poză reală,
@@ -637,7 +693,7 @@ _RO_CONTEXT = re.compile(
     r'judetul|judete|in tara|la noi in tara|' + _RO_PLACES + r')\b')
 _FOREIGN = re.compile(
     r'\b(sua|statele unite|rusia|ucraina|germania|franta|italia|spania|'
-    r'polonia|ungaria|bulgaria|turcia|grecia|austria|cehia|slovacia|'
+    r'polonia|poloniei|ungaria|ungariei|bulgaria|bulgariei|turci\w*|grecia|greciei|austria|austriei|cehia|cehiei|slovacia|slovaciei|'
     r'croatia|serbia|marea britanie|anglia|londra|paris|berlin|roma|'
     r'madrid|kiev|moscova|washington|china|japonia|coreea|israel|iran|'
     r'irak|siria|liban|egipt|cuba|pakistan|india|brazil\w*|argentina|'
@@ -672,13 +728,65 @@ _ROUTINE_EXCLUDE = re.compile(
     r'bitcoin|crypto|bursa|actiuni|alerta de calatorie|alerta de securitate bitcoin)\b')
 
 
+_MONTHS_RO = {name: i + 1 for i, name in enumerate(
+    'ianuarie februarie martie aprilie mai iunie iulie august '
+    'septembrie octombrie noiembrie decembrie'.split())}
+# Deces: legătură explicită cu România în titlu/rezumat (v5.7) — numele
+# propriu sau faima nu mai ajung: campionul Stanley, Lance Henriksen și
+# Frankie Valli nu au nicio legătură cu România, deci nu intră.
+_RO_DEATH_LINK = re.compile(
+    r'\b(romania|romaniei|romanesc\w*|romanilor|romani\b|national\w*|'
+    r'originar\w*|din tara|la noi|' + _RO_PLACES + r')\b')
+# Incendiu: doar grav — victime/spital/evacuare/pagube majore (v5.7).
+# Apartamentul din Timișoara (minor + 3 adulți la spital) rămâne;
+# uscătorul de cereale din Brăila, fără victime, iese.
+_FIRE_SERIOUS = re.compile(
+    r'\b(spital\w*|victime|ranit\w*|morti|decedat\w*|evacuat\w*|'
+    r'intoxicat\w*|arsuri|plan rosu|distrus\w* complet|pagube (majore|'
+    r'mari|insemnate)|milioane de (lei|euro)|hectare|a murit)\b')
+
+
+def _breaking_fresh(item):
+    """Fereastra de 48h (v5.7): data publicării ȘI data explicită din
+    titlu („PREA MULT BANCIU, 17 decembrie” republicat pe 21 decembrie
+    e vechi, chiar dacă feed-ul îl dă ca nou)."""
+    now = datetime.now(timezone.utc)
+    try:
+        pub = datetime.fromisoformat(
+            (item.get('published') or '').replace('Z', '+00:00'))
+        if pub.tzinfo is None:
+            pub = pub.replace(tzinfo=timezone.utc)
+        if (now - pub).total_seconds() > 48 * 3600:
+            return False
+    except ValueError:
+        pass
+    title = _flat(item.get('title') or '')
+    for day, month in re.findall(
+            r'\b(\d{1,2})\s+(' + '|'.join(_MONTHS_RO) + r')\b', title):
+        try:
+            named = datetime(now.year, _MONTHS_RO[month], int(day),
+                             tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        age = (now - named).total_seconds()
+        if 48 * 3600 < age < 60 * 24 * 3600:
+            return False
+    return True
+
+
 def is_breaking_shock_ro(item):
     """True doar pentru șoc + România. Titlul decide șocul; contextul
     românesc poate veni din titlu sau rezumat. Moartea intră doar pentru
-    persoană cunoscută (rol cunoscut sau nume propriu) cu legătură RO."""
+    persoană cunoscută cu legătură explicită cu România în titlu/rezumat
+    (v5.7); incendiul doar dacă e grav; totul în ultimele 48h."""
     title = _flat(item.get('title') or '')
     summary = _flat(item.get('summary') or '')
+    if not _breaking_fresh(item):
+        return False
     if not _SHOCK.search(title):
+        return False
+    if re.search(r'\bincendi\w*\b', title) and not _FIRE_SERIOUS.search(
+            title + ' ' + summary):
         return False
     ro = bool(_RO_CONTEXT.search(title) or _RO_CONTEXT.search(summary)
               or _RO_CONTEXT.search(_flat(item.get('source') or ''))
@@ -698,11 +806,14 @@ def is_breaking_shock_ro(item):
             r'maghiar\w*|bulgar\w*|polonez\w*|chinez\w*|japonez\w*|'
             r'indian\w*|brazilian\w*|argentinian\w*|canadian\w*|'
             r'australian\w*|israelian\w*|iranian\w*|egiptean\w*)\b', title)
-        # Nume propriu în presa românească, fără marker străin =
-        # persoană cunoscută cu legătură cu România (rezumatul/sursa
-        # confirmă de obicei; titlul singur nu o poate dovedi altfel).
+        # v5.7: legătură explicită cu România în titlu sau rezumat —
+        # sursa românească și numele propriu NU mai ajung (decesele
+        # vedetelor străine fără legătură cu România ies).
+        ro_death = bool(_RO_DEATH_LINK.search(title)
+                        or _RO_DEATH_LINK.search(summary)
+                        or is_bucharest(item))
         return (proper or bool(_KNOWN_ROLE.search(title))) and \
-            not foreign_person and (ro or proper)
+            not foreign_person and ro_death
     if _ROUTINE_EXCLUDE.search(title) and not re.search(
             r'\b(sabotaj|cutremur|ro-alert|explozie|incendiu|atentat|'
             r'atac|epidemie|virus|cod rosu)\b', title):
@@ -937,7 +1048,7 @@ def select_top_items(home, count=8, window=18):
         if item.get('url') in excluded_urls or \
                 norm(item['title']) in excluded_titles:
             continue
-        if any(same_event(item, seen) for seen in excluded + picked):
+        if any(same_event_top(item, seen) for seen in excluded + picked):
             continue
         picked.append(item)
     return picked
