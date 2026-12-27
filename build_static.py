@@ -3,7 +3,7 @@
 în static/data/, în același format {data, updated, stale} pe care îl
 aștepta frontend-ul de la vechile endpoint-uri /api/... .
 
-Doar biblioteca standard. Rulat de GitHub Actions la fiecare 30 de minute
+Doar biblioteca standard. Rulat manual de GitHub Actions (workflow_dispatch)
 și de Render la build. O sursă picată nu oprește build-ul: fișierul vechi
 rămâne pe loc.
 """
